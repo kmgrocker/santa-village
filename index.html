@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Starlight Square: Santa’s Midnight Rush</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <canvas id="scene" tabindex="0" aria-label="Starlight Square, a snowy town square at night"></canvas>
+    <div id="labels"></div>
+
+    <div id="loading">
+      <div class="inner">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true">
+          <path d="M0-46L11-15 44-14 18 6 27 38 0 19-27 38-18 6-44-14-11-15Z" fill="#ffd98c" />
+        </svg>
+        <p>Lighting the lamps of Hollyhock Hollow…</p>
+        <small id="loadstep">Fetching the town</small>
+      </div>
+    </div>
+
+    <section id="title" class="gone" aria-labelledby="titleh">
+      <div class="col">
+        <div class="eyebrow">Christmas Eve · 11:00 pm · Hollyhock Hollow</div>
+        <h1 id="titleh">Starlight Square<span>Santa’s Midnight Rush</span></h1>
+        <p class="story">
+          A squall clipped Santa’s sleigh on the Clock Tower. The sack split, <em>gifts scattered across the town</em>,
+          the reindeer bolted into the lanes, and the Star on the Great Fir went dark. Until it shines, midnight can’t
+          come.
+        </p>
+        <div class="btnrow">
+          <button class="btn primary" id="bFull">Begin the night<small>24 gifts · 8 reindeer</small></button>
+          <button class="btn" id="bShort">Short night<small>10 gifts · 4 reindeer</small></button>
+          <button class="btn" id="bCont" hidden>Continue</button>
+        </div>
+        <div class="keys">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span>
+          <span><kbd>⇧</kbd> run</span>
+          <span><kbd>E</kbd> pick up · give</span>
+          <span><kbd>Space</kbd> Ho-Ho-Ho</span>
+          <span><kbd>F</kbd> snowball</span>
+          <span><kbd>G</kbd> walk to an owner</span>
+          <span>drag to look</span>
+        </div>
+        <div class="touchkeys">
+          Use the joystick to walk and drag anywhere to look around. Tap the golden prompt to pick up and give gifts.
+        </div>
+        <div class="fine">
+          An original story. The carols are traditional and in the public domain. Sound starts when you begin.
+        </div>
+      </div>
+    </section>
+
+    <div id="story" hidden>
+      <p id="storyline"></p>
+      <small>Press any key to skip</small>
+    </div>
+
+    <div id="hud" hidden>
+      <div id="fir" class="panel" aria-label="Great Fir progress">
+        <svg viewBox="0 0 34 48" aria-hidden="true">
+          <defs>
+            <clipPath id="firclip">
+              <path d="M17 1 L33 41 L1 41 Z" />
+            </clipPath>
+          </defs>
+          <path d="M17 1 L33 41 L1 41 Z" fill="#14321f" stroke="rgba(255,217,140,.4)" stroke-width="1" />
+          <rect id="firfill" x="0" y="41" width="34" height="0" fill="url(#firgrad)" clip-path="url(#firclip)" />
+          <linearGradient id="firgrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#ffb84d" />
+            <stop offset="1" stop-color="#fff0b8" />
+          </linearGradient>
+          <g stroke="rgba(10,19,40,.7)" stroke-width="1.2">
+            <line x1="0" y1="33" x2="34" y2="33" />
+            <line x1="0" y1="25" x2="34" y2="25" />
+            <line x1="0" y1="17" x2="34" y2="17" />
+            <line x1="0" y1="9" x2="34" y2="9" />
+          </g>
+          <rect x="14" y="41" width="6" height="5" fill="#5a3b28" />
+          <path
+            id="firstar"
+            d="M17 -6 l2.2 4.6 5 .5 -3.8 3.3 1.1 5 -4.5-2.6 -4.5 2.6 1.1-5 -3.8-3.3 5-.5z"
+            fill="#4a3f2a"
+            stroke="rgba(255,217,140,.5)"
+            stroke-width=".8"
+          />
+        </svg>
+        <div>
+          <div class="eyebrow">Great Fir</div>
+          <div class="n"><span id="giftN">0</span><small id="giftT">of 24 gifts</small></div>
+        </div>
+      </div>
+      <div id="clockhud" class="panel" aria-live="polite">
+        <svg viewBox="-30 -30 60 60" aria-hidden="true">
+          <circle r="28" fill="#f3e6c8" stroke="#c99a46" stroke-width="2.5" />
+          <g stroke="#3a2a1b" stroke-width="1.4">
+            <line y1="-24" y2="-20" />
+            <line x1="24" x2="20" />
+            <line y1="24" y2="20" />
+            <line x1="-24" x2="-20" />
+          </g>
+          <line id="hrh" y1="2" y2="-13" stroke="#2a1d10" stroke-width="3" stroke-linecap="round" />
+          <line id="mnh" y1="3" y2="-21" stroke="#2a1d10" stroke-width="1.8" stroke-linecap="round" />
+          <circle r="2.4" fill="#c99a46" />
+        </svg>
+        <div>
+          <div class="t"><span id="clockT">11:00</span><small>PM</small></div>
+          <div class="s" id="clockS">60 minutes to midnight</div>
+        </div>
+      </div>
+      <div id="deer">
+        <div class="panel">
+          <div>
+            <div class="eyebrow">Reindeer</div>
+            <div class="n" id="deerN">0 / 8</div>
+          </div>
+          <div class="bells" id="bells"></div>
+        </div>
+        <div class="tools">
+          <button class="iconbtn" id="bSound" aria-label="Mute sound" title="Sound (M)">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 9h4l5-4v14l-5-4H4z" />
+              <path id="sndwave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+            </svg>
+          </button>
+          <button class="iconbtn" id="bHide" aria-label="Hide the HUD for photos" title="Hide HUD (H)">
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="6" width="18" height="13" rx="2" />
+              <circle cx="12" cy="12.5" r="3.5" />
+              <path d="M8 6l1.5-2h5L16 6" />
+            </svg>
+          </button>
+          <button class="iconbtn" id="bHelp" aria-label="Show controls" title="Controls (?)">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7" />
+              <circle cx="12" cy="17" r=".6" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div id="toast"><b id="toastA"></b><span id="toastB"></span></div>
+      <div id="mapwrap" class="panel">
+        <canvas id="map" width="328" height="328" aria-label="Map of the town"></canvas>
+      </div>
+      <div id="hint" class="panel">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>⇧</kbd> run, drag to look</div>
+        <div><kbd>E</kbd> pick up and give gifts</div>
+        <div><kbd>Space</kbd> Ho-Ho-Ho reveals nearby gifts and owners</div>
+        <div><kbd>F</kbd> or click: throw a snowball at Snow Imps</div>
+        <div><kbd>G</kbd> walk to the nearest gift owner</div>
+      </div>
+      <div id="sackwrap">
+        <div id="tags"></div>
+        <div id="sack" class="panel">
+          <div class="lbl">
+            <div class="eyebrow">Sack</div>
+            <div class="n" id="sackN">0 / 3</div>
+            <div id="carrot" hidden>+ a carrot</div>
+          </div>
+          <div class="slot" id="s0"></div>
+          <div class="slot" id="s1"></div>
+          <div class="slot" id="s2"></div>
+        </div>
+      </div>
+      <div id="prompt" class="panel" role="button" tabindex="-1">
+        <kbd id="promptKey">E</kbd><span id="promptT"></span>
+      </div>
+    </div>
+
+    <div id="touch" hidden>
+      <div id="joy"><i></i></div>
+      <button class="tbtn" id="tHo" aria-label="Ho-Ho-Ho">Ho-Ho</button>
+      <button class="tbtn" id="tThrow" aria-label="Throw a snowball">Throw</button>
+      <button class="tbtn" id="tWalk" aria-label="Walk to the nearest gift owner">Guide</button>
+    </div>
+
+    <div class="modal" id="help" hidden>
+      <div class="card panel">
+        <div class="eyebrow">How to play</div>
+        <h2>Light the Great Fir</h2>
+        <p>
+          Follow the golden glows to find lost gifts. Each tag says who it belongs to. Give it to them and a Wish Spark
+          lights more of the tree. Call all the reindeer home, and the clock will strike midnight.
+        </p>
+        <div class="keylist">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span
+          ><span>Walk (hold <kbd>⇧</kbd> to run)</span> <span>Drag</span><span>Look around · scroll to zoom</span>
+          <span><kbd>E</kbd></span
+          ><span>Pick up, give, talk, call a reindeer</span> <span><kbd>Space</kbd></span
+          ><span>Ho-Ho-Ho: reveals gifts and owners nearby</span> <span><kbd>F</kbd></span
+          ><span>Snowball (or click). Two hits and an imp drops its gift</span> <span><kbd>G</kbd></span
+          ><span>Walk to the nearest owner of a gift you carry</span> <span><kbd>H</kbd></span
+          ><span>Hide the HUD for screenshots</span>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="bHelpClose">Back to the square</button>
+          <button class="btn" id="bGlow">Glow: normal</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="end" hidden>
+      <div class="card panel">
+        <div class="eyebrow">Midnight · Christmas Day</div>
+        <h2>Merry Christmas, Hollyhock Hollow</h2>
+        <p id="endP">The Star burns over the square and the sleigh is on its way.</p>
+        <div class="stats">
+          <div><span class="eyebrow">Time in town</span><b id="stTime">0:00</b></div>
+          <div><span class="eyebrow">Gifts home</span><b id="stGifts">0</b></div>
+          <div><span class="eyebrow">Reindeer</span><b id="stDeer">0</b></div>
+          <div><span class="eyebrow">Imps tagged</span><b id="stImps">0</b></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="bWander">Wander the square</button
+          ><button class="btn" id="bAgain">Start a new night</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

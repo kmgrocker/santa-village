@@ -1,0 +1,26 @@
+{
+  "model": "eleven_v4",
+  "format": "mp3_44100_96",
+  "cast": {
+    "narrator": { "gender": "female", "age": "middle_aged", "stability": 0.6, "note": "storyteller, calm and warm" },
+    "santa": { "gender": "male", "age": "old", "stability": 0.4, "note": "warm and deep" },
+    "ingrid": { "gender": "female", "age": "old", "note": "clockmaker, brisk" },
+    "mira": { "gender": "female", "age": "middle_aged", "note": "baker, cheerful" },
+    "tomas": { "gender": "male", "age": "young", "stability": 0.35, "note": "small boy, excited" },
+    "lena": { "gender": "female", "age": "young", "stability": 0.35, "note": "his sister, clever" },
+    "bram": { "gender": "male", "age": "middle_aged", "note": "night watchman, dry" },
+    "wren": { "gender": "female", "age": "middle_aged", "note": "choir leader" },
+    "felix": { "gender": "male", "age": "middle_aged", "note": "chestnut seller" },
+    "ana": { "gender": "female", "age": "middle_aged", "note": "nurse, tired and kind" },
+    "jun": { "gender": "male", "age": "young", "note": "busker, relaxed" },
+    "otto": { "gender": "male", "age": "old", "stability": 0.6, "note": "widower, gentle" },
+    "sam": { "gender": "male", "age": "young", "note": "nervous, about to propose" },
+    "priya": { "gender": "female", "age": "young", "note": "amused, then overjoyed" },
+    "hilde": { "gender": "female", "age": "old", "note": "postmistress, proud" },
+    "child": { "gender": "female", "age": "young", "stability": 0.35, "note": "child in the crowd" },
+    "crowd": [
+      { "gender": "female", "age": "middle_aged", "note": "passer-by" },
+      { "gender": "male", "age": "middle_aged", "note": "passer-by" }
+    ]
+  }
+}

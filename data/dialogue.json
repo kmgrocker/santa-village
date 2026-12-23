@@ -1,0 +1,258 @@
+{
+  "lines": {
+    "intro.1": {
+      "who": "narrator",
+      "text": "11:00 pm, Christmas Eve. A squall caught Santa’s sleigh on the Clock Tower.",
+      "voice": "Eleven o’clock, Christmas Eve. A squall caught Santa’s sleigh on the Clock Tower."
+    },
+    "intro.2": {
+      "who": "narrator",
+      "text": "Gifts scattered across Hollyhock Hollow. The reindeer bolted into the lanes."
+    },
+    "intro.3": {
+      "who": "narrator",
+      "text": "Until the Star on the Great Fir is lit, midnight cannot come."
+    },
+    "santa.hoho": {
+      "who": "santa",
+      "text": "Ho, ho, ho!"
+    },
+    "ingrid.talk": {
+      "who": "ingrid",
+      "text": "The squall jammed my clock at eleven and my brass key went flying. Without it she’ll never strike twelve."
+    },
+    "ingrid.give": {
+      "who": "ingrid",
+      "text": "My winding key! Light that Star, Santa, and she’ll strike twelve like never before."
+    },
+    "ingrid.after": {
+      "who": "ingrid",
+      "text": "Listen to her tick. Isn’t that the loveliest sound?"
+    },
+    "mira.talk": {
+      "who": "mira",
+      "text": "A whole queue for gingerbread and nothing to roll the next batch with. Grandmother carved that pin."
+    },
+    "mira.give": {
+      "who": "mira",
+      "text": "Grandmother’s rolling pin! The first gingerbread man is yours, Santa."
+    },
+    "mira.after": {
+      "who": "mira",
+      "text": "Fresh batch soon. I’ll save you the one with the wonky arm."
+    },
+    "tomas.talk": {
+      "who": "tomas",
+      "text": "We’re not supposed to be out. Don’t tell Mum! Is my present real?"
+    },
+    "tomas.give": {
+      "who": "tomas",
+      "text": "A SLED! Lena, look! Santa, we’ll help you find the rest!"
+    },
+    "tomas.after": {
+      "who": "tomas",
+      "text": "We’re helping! We’re official helpers now."
+    },
+    "lena.talk": {
+      "who": "lena",
+      "text": "If you got lost in the snow I could find you with a telescope. If I had one."
+    },
+    "lena.give": {
+      "who": "lena",
+      "text": "A real telescope! I can see the Star from here. Well, nearly."
+    },
+    "lena.after": {
+      "who": "lena",
+      "text": "I’ll keep a lookout for gifts, Santa."
+    },
+    "bram.talk": {
+      "who": "bram",
+      "text": "Quiet night, Santa. Quiet apart from reindeer in the alleys."
+    },
+    "bram.give": {
+      "who": "bram",
+      "text": "My watch, and my daughter’s picture inside. I’ll be home for midnight after all."
+    },
+    "bram.after": {
+      "who": "bram",
+      "text": "All quiet. Well, festive."
+    },
+    "wren.talk": {
+      "who": "wren",
+      "text": "We can’t sing the midnight carol without the last verse. The wind took the sheet clean out of my hands."
+    },
+    "wren.give": {
+      "who": "wren",
+      "text": "The lost verse! Everyone, from the top!"
+    },
+    "wren.after": {
+      "who": "wren",
+      "text": "Deck the halls, Santa!"
+    },
+    "felix.talk": {
+      "who": "felix",
+      "text": "Chestnuts, Santa? Hot ones. My hands, though, are like ice."
+    },
+    "felix.give": {
+      "who": "felix",
+      "text": "Mittens! Warm hands for the first time in nine winters."
+    },
+    "felix.after": {
+      "who": "felix",
+      "text": "Chestnut? On the house."
+    },
+    "felix.carrot": {
+      "who": "felix",
+      "text": "A carrot for a reindeer? Take it. Tell Dancer it’s from Felix."
+    },
+    "ana.talk": {
+      "who": "ana",
+      "text": "Double shift. I only wanted to see the tree before bed."
+    },
+    "ana.give": {
+      "who": "ana",
+      "text": "Socks! And a card from Mrs Pell on ward three. Oh, that’s lovely."
+    },
+    "ana.after": {
+      "who": "ana",
+      "text": "Merry Christmas, Santa. Mind the ice."
+    },
+    "jun.talk": {
+      "who": "jun",
+      "text": "Snapped my E string on the first carol. I’m playing on three."
+    },
+    "jun.give": {
+      "who": "jun",
+      "text": "New strings! This next one’s for you, Santa."
+    },
+    "jun.after": {
+      "who": "jun",
+      "text": "Requests? I know every carol there is."
+    },
+    "otto.talk": {
+      "who": "otto",
+      "text": "Margit and I watched the Lighting from this bench for fifty-one years. I still come."
+    },
+    "otto.give": {
+      "who": "otto",
+      "text": "Her music box. It plays our waltz again. Thank you, Santa."
+    },
+    "otto.after": {
+      "who": "otto",
+      "text": "She’d have loved tonight."
+    },
+    "sam.talk": {
+      "who": "sam",
+      "text": "Don’t say a word to Priya. I had something for her, and now it’s gone."
+    },
+    "sam.give": {
+      "who": "sam",
+      "text": "You found it! Right. Wish me luck."
+    },
+    "sam.after": {
+      "who": "sam",
+      "text": "She said yes! Can you believe it?"
+    },
+    "priya.talk": {
+      "who": "priya",
+      "text": "Sam’s been jumpy all evening. He keeps patting his pockets."
+    },
+    "hilde.talk": {
+      "who": "hilde",
+      "text": "One letter went missing in the crash. Fifty-one years at the post office and I’ve never lost one."
+    },
+    "hilde.give": {
+      "who": "hilde",
+      "text": "The last letter of the year, safe and sound. Thank you!"
+    },
+    "hilde.after": {
+      "who": "hilde",
+      "text": "Off it goes first thing. Well, second thing."
+    },
+    "pip.give": {
+      "who": "none",
+      "text": "Pip wags so hard he nearly falls over."
+    },
+    "priya.yes": {
+      "who": "priya",
+      "text": "Yes! Yes, of course yes!"
+    },
+    "otto.pip": {
+      "who": "otto",
+      "text": "Well now. Pip, is it? Come along, then."
+    },
+    "lena.spotted": {
+      "who": "lena",
+      "text": "I spotted one near {place}! It’s on your map now.",
+      "voice": "I spotted one! It’s on your map now."
+    },
+    "crowd.greet.1": {
+      "who": "crowd",
+      "text": "Evening, Santa!"
+    },
+    "crowd.greet.2": {
+      "who": "crowd",
+      "text": "It’s really him!"
+    },
+    "crowd.greet.3": {
+      "who": "crowd",
+      "text": "Ho ho ho yourself!"
+    },
+    "crowd.greet.4": {
+      "who": "crowd",
+      "text": "Merry Christmas!"
+    },
+    "crowd.greet.5": {
+      "who": "child",
+      "text": "Look, Mum, it’s Santa!"
+    },
+    "crowd.greet.6": {
+      "who": "crowd",
+      "text": "You’re late this year!"
+    },
+    "crowd.greet.7": {
+      "who": "crowd",
+      "text": "Lovely night for it, Santa."
+    },
+    "crowd.greet.8": {
+      "who": "crowd",
+      "text": "Is that the real Santa?"
+    },
+    "crowd.thanks.1": {
+      "who": "crowd",
+      "text": "For me? You remembered!"
+    },
+    "crowd.thanks.2": {
+      "who": "crowd",
+      "text": "Santa! I haven’t had a present since I was ten."
+    },
+    "crowd.thanks.3": {
+      "who": "crowd",
+      "text": "Oh, you shouldn’t have. I’m so glad you did."
+    },
+    "crowd.thanks.4": {
+      "who": "crowd",
+      "text": "Just what I wanted. How did you know?"
+    },
+    "crowd.thanks.5": {
+      "who": "crowd",
+      "text": "Merry Christmas, Santa! Thank you!"
+    },
+    "crowd.thanks.6": {
+      "who": "crowd",
+      "text": "Look at that wrapping! I almost don’t want to open it."
+    },
+    "crowd.snowball.1": {
+      "who": "crowd",
+      "text": "Oi! …Ha! Good shot, Santa!"
+    },
+    "crowd.snowball.2": {
+      "who": "crowd",
+      "text": "Hey! Right in the scarf!"
+    },
+    "crowd.snowball.3": {
+      "who": "crowd",
+      "text": "Snowball fight? You’re on!"
+    }
+  }
+}
