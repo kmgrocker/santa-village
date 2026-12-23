@@ -1,1 +1,188 @@
-{}
+{
+  "intro.2": {
+    "hash": "072d3d69e3c5"
+  },
+  "intro.1": {
+    "hash": "884a940f888c"
+  },
+  "santa.hoho": {
+    "hash": "67043c472fd5"
+  },
+  "intro.3": {
+    "hash": "337edd1aa859"
+  },
+  "ingrid.talk": {
+    "hash": "d72b847c6693"
+  },
+  "ingrid.give": {
+    "hash": "855b36579348"
+  },
+  "ingrid.after": {
+    "hash": "0ed0c2541ed3"
+  },
+  "mira.talk": {
+    "hash": "2e7ef22a0516"
+  },
+  "mira.give": {
+    "hash": "6fea09c1c426"
+  },
+  "mira.after": {
+    "hash": "9fe900cda03f"
+  },
+  "tomas.talk": {
+    "hash": "3f28e91b9f5c"
+  },
+  "tomas.give": {
+    "hash": "1f7acf02c137"
+  },
+  "tomas.after": {
+    "hash": "757ba3496ed6"
+  },
+  "lena.give": {
+    "hash": "2f9a941f5592"
+  },
+  "lena.talk": {
+    "hash": "fca585e3b0e8"
+  },
+  "lena.after": {
+    "hash": "29fadb5fa70d"
+  },
+  "bram.talk": {
+    "hash": "3da74494c515"
+  },
+  "bram.after": {
+    "hash": "0a14eba0735b"
+  },
+  "bram.give": {
+    "hash": "2aa9680ac0b2"
+  },
+  "wren.give": {
+    "hash": "74710142606a"
+  },
+  "wren.talk": {
+    "hash": "15c2b495ed07"
+  },
+  "wren.after": {
+    "hash": "48727b01c4c7"
+  },
+  "felix.give": {
+    "hash": "1cc2e8146f5b"
+  },
+  "felix.talk": {
+    "hash": "8b07e264646d"
+  },
+  "felix.after": {
+    "hash": "c48167a46212"
+  },
+  "felix.carrot": {
+    "hash": "3fa1782f5a1b"
+  },
+  "ana.talk": {
+    "hash": "04f745fc0e98"
+  },
+  "ana.after": {
+    "hash": "66358004fefc"
+  },
+  "ana.give": {
+    "hash": "200e7d740807"
+  },
+  "jun.talk": {
+    "hash": "a480d6d664d3"
+  },
+  "jun.give": {
+    "hash": "f17e235ac260"
+  },
+  "jun.after": {
+    "hash": "15392447b72c"
+  },
+  "otto.talk": {
+    "hash": "dbf4cb902165"
+  },
+  "otto.give": {
+    "hash": "37a616339698"
+  },
+  "otto.after": {
+    "hash": "8a37db1e4644"
+  },
+  "sam.give": {
+    "hash": "56a768dff64c"
+  },
+  "sam.talk": {
+    "hash": "e870f30e2790"
+  },
+  "sam.after": {
+    "hash": "1cf5ebd58f2e"
+  },
+  "priya.talk": {
+    "hash": "02dad6371ea0"
+  },
+  "hilde.talk": {
+    "hash": "ea780c766952"
+  },
+  "hilde.give": {
+    "hash": "727788f9ba4c"
+  },
+  "priya.yes": {
+    "hash": "53b36a0ae6dc"
+  },
+  "hilde.after": {
+    "hash": "81d92fb8140d"
+  },
+  "lena.spotted": {
+    "hash": "d0fbed20af8b"
+  },
+  "otto.pip": {
+    "hash": "490efe9ddcb3"
+  },
+  "crowd.greet.2": {
+    "hash": "fb6ed5bdbe64"
+  },
+  "crowd.greet.1": {
+    "hash": "e28ccd955000"
+  },
+  "crowd.greet.4": {
+    "hash": "abe12a50eb71"
+  },
+  "crowd.greet.3": {
+    "hash": "b25111ca2e2b"
+  },
+  "crowd.greet.6": {
+    "hash": "cc202a8a6ee1"
+  },
+  "crowd.greet.5": {
+    "hash": "ad75618e39b6"
+  },
+  "crowd.greet.7": {
+    "hash": "c82a80b33d9f"
+  },
+  "crowd.greet.8": {
+    "hash": "86a67f988751"
+  },
+  "crowd.thanks.1": {
+    "hash": "d76c7ebbb8dd"
+  },
+  "crowd.thanks.2": {
+    "hash": "15f2a36c16c7"
+  },
+  "crowd.thanks.3": {
+    "hash": "41e5d636af6d"
+  },
+  "crowd.thanks.5": {
+    "hash": "bc310c0db6ff"
+  },
+  "crowd.thanks.4": {
+    "hash": "3335ff1a6fe0"
+  },
+  "crowd.thanks.6": {
+    "hash": "7d0410e255d4"
+  },
+  "crowd.snowball.1": {
+    "hash": "cda5dcb02c86"
+  },
+  "crowd.snowball.2": {
+    "hash": "c7c1899c5b7e"
+  },
+  "crowd.snowball.3": {
+    "hash": "5b95107c9991"
+  }
+}

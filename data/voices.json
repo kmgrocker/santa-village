@@ -2,25 +2,139 @@
   "model": "eleven_v4",
   "format": "mp3_44100_96",
   "cast": {
-    "narrator": { "gender": "female", "age": "middle_aged", "stability": 0.6, "note": "storyteller, calm and warm" },
-    "santa": { "gender": "male", "age": "old", "stability": 0.4, "note": "warm and deep" },
-    "ingrid": { "gender": "female", "age": "old", "note": "clockmaker, brisk" },
-    "mira": { "gender": "female", "age": "middle_aged", "note": "baker, cheerful" },
-    "tomas": { "gender": "male", "age": "young", "stability": 0.35, "note": "small boy, excited" },
-    "lena": { "gender": "female", "age": "young", "stability": 0.35, "note": "his sister, clever" },
-    "bram": { "gender": "male", "age": "middle_aged", "note": "night watchman, dry" },
-    "wren": { "gender": "female", "age": "middle_aged", "note": "choir leader" },
-    "felix": { "gender": "male", "age": "middle_aged", "note": "chestnut seller" },
-    "ana": { "gender": "female", "age": "middle_aged", "note": "nurse, tired and kind" },
-    "jun": { "gender": "male", "age": "young", "note": "busker, relaxed" },
-    "otto": { "gender": "male", "age": "old", "stability": 0.6, "note": "widower, gentle" },
-    "sam": { "gender": "male", "age": "young", "note": "nervous, about to propose" },
-    "priya": { "gender": "female", "age": "young", "note": "amused, then overjoyed" },
-    "hilde": { "gender": "female", "age": "old", "note": "postmistress, proud" },
-    "child": { "gender": "female", "age": "young", "stability": 0.35, "note": "child in the crowd" },
+    "narrator": {
+      "gender": "female",
+      "age": "middle_aged",
+      "stability": 0.6,
+      "note": "storyteller, calm and warm",
+      "voiceId": "hpp4J3VqNfWAUOO0d1Us",
+      "voiceName": "Bella - Professional, Bright, Warm"
+    },
+    "santa": {
+      "gender": "male",
+      "age": "old",
+      "stability": 0.4,
+      "note": "warm and deep",
+      "voiceId": "pqHfZKP75CvOlQylNhV4",
+      "voiceName": "Bill - Wise, Mature, Balanced"
+    },
+    "ingrid": {
+      "gender": "female",
+      "age": "old",
+      "note": "clockmaker, brisk",
+      "voiceId": "EXAVITQu4vr4xnSDxMaL",
+      "voiceName": "Sarah - Mature, Reassuring, Confident"
+    },
+    "mira": {
+      "gender": "female",
+      "age": "middle_aged",
+      "note": "baker, cheerful",
+      "voiceId": "Xb7hH8MSUJpSbSDYk0k2",
+      "voiceName": "Alice - Clear, Engaging Educator"
+    },
+    "tomas": {
+      "gender": "male",
+      "age": "young",
+      "stability": 0.35,
+      "note": "small boy, excited",
+      "voiceId": "IKne3meq5aSn9XLyUdCD",
+      "voiceName": "Charlie - Deep, Confident, Energetic"
+    },
+    "lena": {
+      "gender": "female",
+      "age": "young",
+      "stability": 0.35,
+      "note": "his sister, clever",
+      "voiceId": "FGY2WhTYpPnrIDTdsKH5",
+      "voiceName": "Laura - Enthusiast, Quirky Attitude"
+    },
+    "bram": {
+      "gender": "male",
+      "age": "middle_aged",
+      "note": "night watchman, dry",
+      "voiceId": "CwhRBWXzGAHq8TQ4Fs17",
+      "voiceName": "Roger - Laid-Back, Casual, Resonant"
+    },
+    "wren": {
+      "gender": "female",
+      "age": "middle_aged",
+      "note": "choir leader",
+      "voiceId": "XrExE9yKIg1WjnnlVkGX",
+      "voiceName": "Matilda - Knowledgable, Professional"
+    },
+    "felix": {
+      "gender": "male",
+      "age": "middle_aged",
+      "note": "chestnut seller",
+      "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+      "voiceName": "George - Warm, Captivating Storyteller"
+    },
+    "ana": {
+      "gender": "female",
+      "age": "middle_aged",
+      "note": "nurse, tired and kind",
+      "voiceId": "pFZP5JQG7iQjIQuC4Bku",
+      "voiceName": "Lily - Velvety Actress"
+    },
+    "jun": {
+      "gender": "male",
+      "age": "young",
+      "note": "busker, relaxed",
+      "voiceId": "SOYHLrjzK2X1ezoPC6cr",
+      "voiceName": "Harry - Fierce Warrior"
+    },
+    "otto": {
+      "gender": "male",
+      "age": "old",
+      "stability": 0.6,
+      "note": "widower, gentle",
+      "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+      "voiceName": "Callum - Husky Trickster"
+    },
+    "sam": {
+      "gender": "male",
+      "age": "young",
+      "note": "nervous, about to propose",
+      "voiceId": "TX3LPaxmHKxFdv7VOQHJ",
+      "voiceName": "Liam - Energetic, Social Media Creator"
+    },
+    "priya": {
+      "gender": "female",
+      "age": "young",
+      "note": "amused, then overjoyed",
+      "voiceId": "cgSgspJ2msm6clMCkdW9",
+      "voiceName": "Jessica - Playful, Bright, Warm"
+    },
+    "hilde": {
+      "gender": "female",
+      "age": "old",
+      "note": "postmistress, proud",
+      "voiceId": "DODLEQrClDo8wCz460ld",
+      "voiceName": "Lauren B – Friendly & Comforting Voice for AI Companion & Assistants"
+    },
+    "child": {
+      "gender": "female",
+      "age": "young",
+      "stability": 0.35,
+      "note": "child in the crowd",
+      "voiceId": "kdmDKE6EkgrWrrykO9Qt",
+      "voiceName": "Alexandra - Conversational and Real"
+    },
     "crowd": [
-      { "gender": "female", "age": "middle_aged", "note": "passer-by" },
-      { "gender": "male", "age": "middle_aged", "note": "passer-by" }
+      {
+        "gender": "female",
+        "age": "middle_aged",
+        "note": "passer-by",
+        "voiceId": "JBMhyB4Fj8IGnGJYJ2IT",
+        "voiceName": "Madhusmita – Flirty Late Night Voice"
+      },
+      {
+        "gender": "male",
+        "age": "middle_aged",
+        "note": "passer-by",
+        "voiceId": "cjVigY5qzO86Huf0OWal",
+        "voiceName": "Eric - Smooth, Trustworthy"
+      }
     ]
   }
 }
