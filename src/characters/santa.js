@@ -22,6 +22,10 @@ export const SANTA = {
   act: null,
   actT: 0,
   ice: false,
+  air: false,
+  vy: 0,
+  jumpT: 0, // a jump asked for, kept for a moment
+  landT: 0, // knees bend after landing
   breathT: 1,
 };
 // arm joints, shared with the IK below
@@ -801,6 +805,29 @@ export function animateSanta(t) {
     R.headPitch = Math.sin(t * 0.43) * 0.04;
     R.headYaw = Math.sin(t * 0.29) * 0.12;
   }
+  if (S.air) {
+    // knees tucked and arms out on the way up, legs reaching for the ground on the way down
+    const up = clamp(S.vy / 5 + 0.5, 0, 1);
+    R.legL = lerp(-0.35, -1.05, up);
+    R.kneeL = lerp(0.35, 1.35, up);
+    R.legR = lerp(-0.1, -0.3, up);
+    R.kneeR = lerp(0.3, 1.1, up);
+    R.armL = R.armR = lerp(-0.3, -0.9, up);
+    R.armLz = lerp(1.15, 0.75, up);
+    R.armRz = -R.armLz;
+    R.elbL = R.elbR = -0.6;
+    R.lean = lerp(0.02, 0.16, up);
+    R.bob = R.roll = 0;
+    R.belly = -0.05;
+  } else if (S.landT > 0) {
+    R.yOff = -0.13;
+    R.legL -= 0.55;
+    R.legR -= 0.55;
+    R.kneeL += 1.0;
+    R.kneeR += 1.0;
+    R.lean += 0.14;
+    R.belly = 0.1;
+  }
   if (S.act === 'ho') {
     const k = Math.sin(t * 13);
     R.armL = R.armR = -0.45;
@@ -855,7 +882,12 @@ export function animateSanta(t) {
     R.headYaw = clamp(ang, -0.9, 0.9);
   }
   for (const key in R)
-    a[key] = damp(a[key], R[key], key === 'lean' || key === 'yOff' ? 8 : key === 'open' ? 22 : 12, clock.dt);
+    a[key] = damp(
+      a[key],
+      R[key],
+      key === 'yOff' && S.landT > 0 ? 22 : key === 'lean' || key === 'yOff' ? 8 : key === 'open' ? 22 : 12,
+      clock.dt,
+    );
   S.root.position.set(S.x, S.y, S.z);
   S.root.rotation.y = S.heading;
   S.body.position.y = a.bob + a.yOff;

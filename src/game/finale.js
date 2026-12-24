@@ -18,6 +18,7 @@ import { SLEIGH } from './sleigh.js';
 import { saveProgress } from './save.js';
 import { AUDIO } from '../audio/audio.js';
 import { finishHandover } from './handover.js';
+import { santaHeight } from './movement.js';
 import { applyGlow } from '../core/settings.js';
 import { clearToasts, toast } from '../ui/hud.js';
 
@@ -84,6 +85,7 @@ export function finaleStep(t) {
       SANTA.vx = SANTA.vz = 0;
       SANTA.heading = dampAngle(SANTA.heading, Math.PI, 3, clock.dt);
     }
+    santaHeight();
   }
   if (ft > 5)
     for (const p of PEOPLE) if (p.mode === 'gather' && Math.hypot(p.gx - p.x, p.gz - p.z) < 1) p.lookUp = true;
@@ -234,6 +236,7 @@ export function freeRoam() {
   SANTA.x = 0;
   SANTA.z = 10.6;
   SANTA.y = 0;
+  SANTA.air = false;
   SANTA.heading = Math.PI;
   SANTA.vx = SANTA.vz = 0;
   SLEIGH.g.position.set(SLEIGH_SPOT.x, 0, SLEIGH_SPOT.z);

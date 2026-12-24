@@ -5,6 +5,7 @@
 //   full     all 24 gifts and 8 reindeer, up to the finale
 //   finale   a finished save is resumed, then the twelve chimes and the Star
 //   flight   the sleigh flight, end card and free roam
+//   jump     stairs, and Space over and onto low things, but not over the canal wall
 //   handover hands really touch the gift, for every kind of person (handover2: the other half)
 //
 //   npm test                        everything
@@ -203,6 +204,93 @@ async function handovers(h, kinds) {
   if (bad.length) throw new Error(bad.join('; '));
 }
 
+// walk one way from a spot, pressing Space after `jumpAt` ms, and note where Santa went
+async function dash(h, from, yaw, { jumpAt = null, ms = 1200 } = {}) {
+  await h.page.evaluate(
+    ([[x, z], yaw]) => {
+      const { SANTA: S, CAM } = __starlight;
+      Object.assign(S, { x, z, y: 0, vx: 0, vz: 0, vy: 0, air: false });
+      CAM.yaw = yaw;
+      CAM.manualT = 9;
+      const log = (window.__path = []);
+      const step = () => {
+        log.push([S.x, S.y, S.z, S.air]);
+        if (log === window.__path) requestAnimationFrame(step);
+      };
+      step();
+    },
+    [from, yaw],
+  );
+  await h.page.keyboard.down('KeyW');
+  if (jumpAt !== null) {
+    await h.page.waitForTimeout(jumpAt);
+    await h.page.keyboard.press('Space');
+    await h.page.waitForTimeout(ms - jumpAt);
+  } else await h.page.waitForTimeout(ms);
+  await h.page.keyboard.up('KeyW');
+  await h.until(() => !__starlight.SANTA.air);
+  return h.page.evaluate(() => {
+    const p = window.__path;
+    window.__path = null;
+    const last = p[p.length - 1];
+    // the biggest rise in one frame beyond what the slope of the stairs explains
+    let jerk = 0;
+    for (let i = 2; i < p.length; i++) {
+      const [a, b] = [p[i - 1], p[i]];
+      if (!a[3] && !b[3]) jerk = Math.max(jerk, Math.abs(b[1] - a[1]) - 1.5 * Math.hypot(b[0] - a[0], b[2] - a[2]));
+    }
+    return { x: last[0], y: last[1], z: last[2], top: Math.max(...p.map((q) => q[1])), jerk };
+  });
+}
+async function jumping(h) {
+  await h.open();
+  await h.begin('#bFull');
+  const bad = [];
+  const check = (name, r, ok) => {
+    h.log(
+      name,
+      JSON.stringify(r, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)),
+    );
+    if (!ok) bad.push(name);
+  };
+  let r = await dash(h, [0, -30.4], 0, { ms: 1600 });
+  check('walks up the clock tower stairs', r, r.y > 0.45 && r.jerk < 0.03);
+  r = await dash(h, [-22, -29.5], 0, { ms: 1600 });
+  check('walks up the chapel step', r, r.y > 0.18);
+  // a bench square to the street and one at an angle; walk at each from the front
+  const benches = await h.page.evaluate(async () => {
+    const { BENCHES } = await import('/src/world/layout.js');
+    __starlight.PEOPLE.forEach((p) => p.pose !== 'sit' && !p.fixed && (p.x += 200)); // nobody in the way
+    const skew = (b) => Math.abs(Math.sin(2 * b.rot));
+    const free = BENCHES.filter((b) => b.seats.every((s) => s.occ !== 'otto')).sort((a, b) => skew(a) - skew(b));
+    for (const b of free) for (const s of b.seats) s.occ = { pose: 'away' }; // and nobody sits down meanwhile
+    return [free[0], free[free.length - 1]].map((b) => ({ x: b.x, z: b.z, rot: b.rot }));
+  });
+  for (const b of benches) {
+    const front = (d) => [b.x + Math.sin(b.rot) * d, b.z + Math.cos(b.rot) * d];
+    const past = (r) => -((r.x - b.x) * Math.sin(b.rot) + (r.z - b.z) * Math.cos(b.rot));
+    const at = ` (bench turned ${((b.rot * 180) / Math.PI).toFixed(0)}°)`;
+    r = await dash(h, front(2), b.rot);
+    check('a bench stops him when he walks' + at, { ...r, past: past(r) }, past(r) < 0);
+    r = await dash(h, front(2.1), b.rot, { jumpAt: 250 });
+    check('Space takes him over a bench' + at, { ...r, past: past(r) }, past(r) > 0.6 && r.top > 1);
+    r = await dash(h, front(1.6), b.rot, { jumpAt: 60, ms: 480 });
+    check('he can stand on a bench' + at, { ...r, past: past(r) }, Math.abs(r.y - 0.49) < 0.02);
+  }
+  r = await dash(h, [0, 22.6], 0, { jumpAt: 450, ms: 1300 });
+  check('he can hop up on the fountain', r, r.top > 0.9 && Math.abs(r.y - 0.62) < 0.02);
+  // straight at the wall, somewhere with nothing else in the way and well clear of the bridge
+  const wallX = await h.page.evaluate(() => {
+    for (let x = 8; x < 45; x++)
+      if ([35.4, 36, 36.5, 37].every((z) => __starlight.walkable(x, z, 0.6, 'santa'))) return x;
+  });
+  r = await dash(h, [wallX, 35.6], Math.PI, { jumpAt: 300 });
+  check('the canal wall still stops him', r, r.z > 37.2 && r.z < 37.9);
+  await h.page.keyboard.press('KeyQ');
+  await h.until(() => __starlight.SANTA.act === 'ho', null, 2000);
+  if (bad.length) throw new Error('failed: ' + bad.join('; '));
+}
+
 async function walkingAndGuide(h, i) {
   const at = () => h.page.evaluate(() => [__starlight.SANTA.x, __starlight.SANTA.z]);
   await h.page.evaluate(() => ([__starlight.SANTA.x, __starlight.SANTA.z] = __starlight.NIGHT.santaStart));
@@ -271,6 +359,7 @@ async function playNight(h, guide) {
 }
 
 const PARTS = {
+  jump: jumping,
   short: async (h) => {
     await h.open();
     await h.page.waitForTimeout(800);

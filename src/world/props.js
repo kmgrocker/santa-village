@@ -78,6 +78,15 @@ function bench(x, z, rot) {
   });
   BENCHES.push({ x, z, rot, seats });
   obsLocal(W, -1.0, -0.36, 1.0, 0.26, 1, { bench: true });
+  // The box above grows when the bench stands at an angle, so Santa gets its true shape instead: he can hop
+  // onto the seat (top) or right over the back (over: a little less than its height, since he tucks his legs
+  // up), unless somebody is sitting there
+  const post = (lx, lz, r, o) => {
+    const p = local2world(W, lx, 0, lz);
+    addCircObs(p.x, p.z, r, { h: 1, santa: true, seats, ...o });
+  };
+  for (let i = 0; i < 4; i++) post(-0.675 + i * 0.45, 0, 0.36, { top: 0.49 });
+  for (let i = 0; i < 8; i++) post(-0.91 + i * 0.26, -0.28, 0.08, { over: 0.75 });
 }
 
 const STALL_KINDS = [
@@ -275,7 +284,8 @@ export function buildRink() {
     ICICLES.push(trs(x + Math.cos(a) * 1.42, 0.55, z + Math.sin(a) * 1.42, 0, 0, 0, 0.04, rnd(0.15, 0.4), 0.04));
   }
   addCircObs(x, z, r + 0.45, { rink: true });
-  addCircObs(x, z, 1.55, { fountain: true });
+  addCircObs(x, z, 1.55, { fountain: true, top: 0.62 });
+  addCircObs(x, z, 0.72, { fountain: true });
   for (const a of [0.8, 2.35, 3.9, 5.5]) lampPost(x + Math.cos(a) * (r + 1.6), z + Math.sin(a) * (r + 1.6), 3.4);
 }
 

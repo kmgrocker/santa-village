@@ -357,7 +357,7 @@ export function clockTower() {
   for (const [m, g] of P) batchAdd(m, g);
   addIciclesAlong([x - w / 2 - 0.25, 26.7, zf + 0.25], [x + w / 2 + 0.25, 26.7, zf + 0.25], new THREE.Matrix4());
   addBoxObs(x - w / 2, zc - d / 2, x + w / 2, zf + 0.3, H + 16, { cam: true, bld: true });
-  addBoxObs(x - 3.5, zf, x + 3.5, zf + 0.9, 0.6);
+  addBoxObs(x - 3.5, zf, x + 3.5, zf + 0.9, 0.6, { stairs: true });
 }
 
 export function chapel() {
@@ -410,6 +410,6 @@ export function chapel() {
   GLOWS.push({ p: V3(cx, 0, tz + 2.2), r: 6, a: 0.5 });
   for (const [m, g] of P) batchAdd(m, g);
   addBoxObs(cx - tw / 2, tz - tw, cx + tw / 2, tz + 0.2, TH + 10, { cam: true, bld: true });
-  addBoxObs(cx - 2.2, tz, cx + 2.2, tz + 1.2, 0.3);
+  addBoxObs(cx - 2.2, tz, cx + 2.2, tz + 1.2, 0.3, { stairs: true });
   PINES.push({ x: cx - 4.2, z: zf + 1.6, s: 3.2, lit: true }, { x: cx + 4.2, z: zf + 1.6, s: 3.4, lit: true });
 }

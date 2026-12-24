@@ -4,6 +4,7 @@ import { IS_TOUCH } from './quality.js';
 import { canvas } from './renderer.js';
 import { GAME } from '../game/state.js';
 import { throwSnowball } from '../game/snowballs.js';
+import { jump } from '../game/movement.js';
 import { toggleAutoWalk } from '../game/autoWalk.js';
 import { doInteract, findInteraction, hoHoHo } from '../game/interactions.js';
 import { AUDIO } from '../audio/audio.js';
@@ -24,7 +25,8 @@ addEventListener('keydown', (e) => {
   if (GAME.mode !== 'play' && GAME.mode !== 'free') return;
   if (e.repeat) return;
   if (e.code === 'KeyE' || e.code === 'Enter') doInteract(findInteraction());
-  if (e.code === 'Space') hoHoHo();
+  if (e.code === 'Space') jump();
+  if (e.code === 'KeyQ') hoHoHo();
   if (e.code === 'KeyF') throwSnowball();
   if (e.code === 'KeyG') toggleAutoWalk();
   if (e.code === 'KeyH') toggleHud();
@@ -136,6 +138,10 @@ export function setupTouch() {
   };
   joy.addEventListener('pointerup', end);
   joy.addEventListener('pointercancel', end);
+  $('#tJump').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    jump();
+  });
   $('#tHo').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     hoHoHo();
@@ -189,6 +195,7 @@ export function readInput() {
     const btn = (i) => gp.buttons[i] && gp.buttons[i].pressed;
     const was = (i) => padPrev[i];
     if (btn(0) && !was(0)) doInteract(findInteraction());
+    if (btn(1) && !was(1)) jump();
     if (btn(3) && !was(3)) hoHoHo();
     if (btn(7) && !was(7)) throwSnowball();
     if (btn(2) && !was(2)) throwSnowball();

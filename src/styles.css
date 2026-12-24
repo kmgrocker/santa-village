@@ -921,6 +921,11 @@ kbd {
   bottom: calc(34px + env(safe-area-inset-bottom, 0px));
 }
 
+#tJump {
+  right: calc(96px + env(safe-area-inset-right, 0px));
+  bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+
 #tWalk {
   right: calc(20px + env(safe-area-inset-right, 0px));
   bottom: calc(22px + env(safe-area-inset-bottom, 0px));

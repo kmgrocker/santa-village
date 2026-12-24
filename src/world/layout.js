@@ -42,6 +42,20 @@ export const WALK = [
 ];
 export const TREE = { x: 0, z: -2, H: 22, R: 6.9, baseY: 1.25 };
 export const RINK = { x: 0, z: 19.5, r: 7.6 };
+// low stairs anyone can walk up: treads from the ground up, front edge at zf, back at the wall
+export const STAIRS = [
+  {
+    x: 0,
+    zb: -34.2,
+    rise: 0.18,
+    treads: [
+      [7, -31.95],
+      [5.8, -32.55],
+      [4.6, -33.15],
+    ],
+  }, // clock tower
+  { x: -22, zb: -32.4, rise: 0.2, treads: [[4.4, -31.2]] }, // chapel
+];
 export const SLEIGH_SPOT = { x: 6.5, z: -29.2 };
 export const PADDOCK = [
   [11, -30.5],

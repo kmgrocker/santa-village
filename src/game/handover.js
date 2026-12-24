@@ -61,6 +61,7 @@ function pickSpot(o, dog) {
         for (const a of off ? [from + off, from - off] : [from]) {
           const x = o.x + Math.sin(a) * d,
             z = o.z + Math.cos(a) * d;
+          if (Math.abs(groundY(x, z) - groundY(o.x, o.z)) > 0.1) continue; // not from up on the stairs
           if (walkable(x, z, 0.43, 'santa') && (!direct || segClear(S.x, S.z, x, z, 0.4, 'santa')))
             return { x, z, near };
         }
@@ -121,7 +122,7 @@ export function startHandover(g, on, camYaw, clear) {
   const h = { g, o, dog, kneel, on, t: 0, walking: true, walkT: 0, spot: pickSpot(o, dog), box: parcel(g, o) };
   h.box.k = 0;
   g.hold = h.box;
-  if (dog) o.held = _mine;
+  if (dog) ((o.held = _mine), (o.vx = o.vz = 0));
   else {
     o.receiving = { lean: 0, nod: 0, joy: 0, hop: 0 };
     h.was = { faceTo: o.faceTo, heading: o.heading, pose: o.pose };

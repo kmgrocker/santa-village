@@ -1,6 +1,6 @@
 // Navigation: obstacle hash, walk test, nav grid + A*
 import { clamp, lerp, rnd, rng, smoothstep } from '../core/helpers.js';
-import { OBS, RINK, TREE, WALK } from '../world/layout.js';
+import { OBS, RINK, STAIRS, TREE, WALK } from '../world/layout.js';
 
 const OGRID = new Map();
 const OCELL = 6;
@@ -29,9 +29,16 @@ function skipObs(o, who) {
   if (o.paddock) return who === 'deer';
   if (o.rink) return who === 'santa' || who === 'skater' || who === 'deer' || who === 'imp' || who === 'ball';
   if (o.fountain) return who !== 'santa' && who !== 'skater' && who !== 'ball';
+  if (o.stairs || o.bench) return who === 'santa';
+  if (o.santa) return who !== 'santa';
   if (o.thin && who === 'nav') return true;
   return false;
 }
+// Santa in mid-jump, or already standing on something low
+const CLEAR = 0.12;
+// a seat is reserved before its walker arrives, which should not block it yet
+const taken = (s) => s.occ && (s.occ.pose ?? 'sit') === 'sit';
+const cleared = (o, y) => y >= (o.top ?? o.over ?? Infinity) - CLEAR && !o.seats?.some(taken);
 function blockedAt(x, z, r, who) {
   for (const o of nearObs(x, z)) {
     if (skipObs(o, who)) continue;
@@ -50,7 +57,7 @@ export const walkable = (x, z, r = 0.4, who = 'crowd') => inWalk(x, z, r) && !bl
 export function resolveAgent(e, r, who) {
   for (let pass = 0; pass < 2; pass++)
     for (const o of nearObs(e.x, e.z)) {
-      if (skipObs(o, who)) continue;
+      if (skipObs(o, who) || (who === 'santa' && cleared(o, e.y))) continue;
       if (o.t === 0) {
         const cx = clamp(e.x, o.x0, o.x1),
           cz = clamp(e.z, o.z0, o.z1);
@@ -78,7 +85,8 @@ export function resolveAgent(e, r, who) {
         const dx = e.x - o.x,
           dz = e.z - o.z,
           d = Math.hypot(dx, dz),
-          R = o.r + r;
+          // standing on the seat he may lean against the back of the bench
+          R = o.r + (o.over && e.y > 0.3 ? r * 0.55 : r);
         if (d < R) {
           if (d > 1e-6) {
             e.x = o.x + (dx / d) * R;
@@ -103,6 +111,25 @@ export function resolveAgent(e, r, who) {
     e.z = best[1];
   }
 }
+function stairsY(x, z) {
+  for (const s of STAIRS) {
+    if (z > s.treads[0][1] + 0.2 || z < s.zb || Math.abs(x - s.x) > s.treads[0][0] / 2 + 0.2) continue;
+    let y = 0;
+    for (const [w, zf] of s.treads) y += s.rise * smoothstep(-0.2, 0, Math.min(zf - z, w / 2 - Math.abs(x - s.x)));
+    return y;
+  }
+  return 0;
+}
+// what holds Santa up at height y: the ground, or a bench or basin he has jumped onto
+export function floorY(x, z, y) {
+  let f = groundY(x, z);
+  for (const o of nearObs(x, z)) {
+    if (o.top === undefined || o.top <= f || !cleared(o, y)) continue;
+    const on = o.t === 0 ? x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 : Math.hypot(x - o.x, z - o.z) < o.r;
+    if (on) f = o.top;
+  }
+  return f;
+}
 export function groundY(x, z) {
   if (Math.abs(x) < 3.25 && z > 36.9 && z < 49.1) {
     if (z < 37.6) return smoothstep(36.9, 37.6, z) * 0.235;
@@ -110,7 +137,7 @@ export function groundY(x, z) {
     return 0.235;
   }
   if (Math.hypot(x - RINK.x, z - RINK.z) < RINK.r) return 0.06;
-  return 0;
+  return stairsY(x, z);
 }
 export function segClear(ax, az, bx, bz, r = 0.4, who = 'nav') {
   const L = Math.hypot(bx - ax, bz - az);

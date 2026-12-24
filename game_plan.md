@@ -42,7 +42,8 @@ One HTML file, about 4,500 lines and 340 KB. Three.js 0.170.0 from a CDN. Everyt
 | WASD / arrows, Shift | Walk, run |
 | E / Enter | Pick up, give, talk, call reindeer |
 | F / click | Snowball |
-| Space | Ho-ho-ho |
+| Space | Jump |
+| Q | Ho-ho-ho |
 | H, M, ? | Hide HUD, mute, help |
 | Drag, wheel | Turn camera, zoom |
 

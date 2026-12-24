@@ -6,14 +6,14 @@ import { RINK, T, TREE, trs } from '../world/layout.js';
 import { FXU } from '../world/weather.js';
 import { ZERO_M } from '../characters/rig.js';
 import { SANTA } from '../characters/santa.js';
-import { groundY, inWalk, resolveAgent } from '../sim/navigation.js';
+import { floorY, groundY, inWalk, resolveAgent } from '../sim/navigation.js';
 import { _nb, neighbours } from '../sim/crowd.js';
 import { fx } from './particles.js';
 import { autoWalkDir, stopAutoWalk } from './autoWalk.js';
 import { AUDIO } from '../audio/audio.js';
 import { INPUT, readInput } from '../core/input.js';
 import { CAM } from '../ui/camera.js';
-import { handoverLocked, handoverWalk } from './handover.js';
+import { HANDOVER, handoverLocked, handoverWalk } from './handover.js';
 
 const FOOT = { n: 220, i: 0 };
 export function buildFootprints() {
@@ -42,6 +42,47 @@ function footprint(x, z, heading, side) {
   FOOT.mesh.instanceMatrix.needsUpdate = true;
   FOOT.born[i] = clock.time;
   FOOT.mesh.geometry.attributes.aBorn.needsUpdate = true;
+}
+// ---- jumping ----
+const GRAVITY = 15,
+  JUMP = 6.1; // about 1.2 m high: over a bench, not over the canal wall
+export function jump() {
+  if (!SANTA.inSleigh && !HANDOVER.on) SANTA.jumpT = 0.15;
+}
+function puff(n, up) {
+  for (let i = 0; i < n; i++)
+    fx(SANTA.x, SANTA.y + 0.08, SANTA.z, rnd(-1.5, 1.5), rnd(0.3, up), rnd(-1.5, 1.5), C('#e8f0ff'), 0.1, 0.45, 4, 2);
+}
+export function santaHeight() {
+  const S = SANTA,
+    dt = clock.dt;
+  S.jumpT -= dt;
+  S.landT -= dt;
+  const floor = floorY(S.x, S.z, S.y);
+  if (!S.air) {
+    if (S.jumpT > 0) {
+      S.air = true;
+      S.vy = JUMP;
+      S.jumpT = 0;
+      AUDIO.whoosh();
+      puff(6, 0.9);
+    } else if (S.y > floor + 0.1) {
+      S.air = true; // walked off an edge
+      S.vy = 0;
+    } else S.y = floor;
+  }
+  if (!S.air) return;
+  S.vy -= GRAVITY * dt;
+  S.y += S.vy * dt;
+  if (S.y > floor || S.vy > 0) return;
+  if (S.vy < -3) {
+    S.landT = 0.16;
+    AUDIO.step(S.ice ? 'ice' : 'snow');
+    puff(10, 1.4);
+  }
+  S.y = floor;
+  S.vy = 0;
+  S.air = false;
 }
 let stepPhasePrev = 0,
   footSide = 1;
@@ -72,9 +113,9 @@ export function santaStep() {
   const led = handoverWalk();
   S.wantsToGo = !handoverLocked() && Math.hypot(INPUT.x, INPUT.y) > 0.2;
   if (led) [dvx, dvz] = led;
-  const onIce = Math.hypot(S.x - RINK.x, S.z - RINK.z) < RINK.r - 0.2;
+  const onIce = S.y < 0.3 && Math.hypot(S.x - RINK.x, S.z - RINK.z) < RINK.r - 0.2;
   S.ice = onIce;
-  const k = onIce && !led ? (Math.hypot(dvx, dvz) > 0.1 ? 1.6 : 0.5) : 11;
+  const k = S.air && !led ? 3 : onIce && !led ? (Math.hypot(dvx, dvz) > 0.1 ? 1.6 : 0.5) : 11;
   S.vx = damp(S.vx, dvx, k, clock.dt);
   S.vz = damp(S.vz, dvz, k, clock.dt);
   S.x += S.vx * clock.dt;
@@ -92,12 +133,12 @@ export function santaStep() {
     }
   }
   resolveAgent(S, 0.42, 'santa');
-  S.y = groundY(S.x, S.z);
+  santaHeight();
   const sp = Math.hypot(S.vx, S.vz);
   if (led) S.heading = dampAngle(S.heading, led[2], 9, clock.dt);
   else if (Math.hypot(dvx, dvz) > 0.2) S.heading = dampAngle(S.heading, Math.atan2(dvx, dvz), onIce ? 3 : 10, clock.dt);
   // footsteps
-  if (sp > 0.6 && !onIce) {
+  if (sp > 0.6 && !onIce && !S.air && S.y < groundY(S.x, S.z) + 0.05) {
     const ph = Math.floor(S.phase / Math.PI);
     if (ph !== stepPhasePrev) {
       stepPhasePrev = ph;
@@ -108,5 +149,5 @@ export function santaStep() {
       if (INPUT.run && rng() < 0.5)
         fx(S.x, 0.1, S.z, rnd(-0.6, 0.6), rnd(0.6, 1.4), rnd(-0.6, 0.6), C('#e8f0ff'), 0.1, 0.5, 4, 2);
     }
-  } else if (onIce && sp > 1 && rng() < 0.1) AUDIO.step('ice');
+  } else if (onIce && !S.air && sp > 1 && rng() < 0.1) AUDIO.step('ice');
 }
