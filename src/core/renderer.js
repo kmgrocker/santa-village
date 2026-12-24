@@ -41,6 +41,16 @@ composer.setPixelRatio(PR);
 composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
 export const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.5, 1.0);
+// one broken (NaN) pixel would be blurred over the whole screen as a flash of flat colour, so drop it here
+{
+  const m = bloomPass.materialHighPassFilter,
+    read = 'vec4 texel = texture2D( tDiffuse, vUv );';
+  if (!m.fragmentShader.includes(read)) console.warn('Bloom guard not applied, the three.js shader has changed');
+  m.fragmentShader = m.fragmentShader.replace(
+    read,
+    `${read}\n if ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 );`,
+  );
+}
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 export const gradePass = new ShaderPass({

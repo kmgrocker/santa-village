@@ -8,6 +8,8 @@ import { M, T, box } from '../world/layout.js';
 import { S0, paint } from './rig.js';
 import { profR } from './townsfolk.js';
 import { breathPuff, fluff, loft, paintBy, taper } from './sculpt.js';
+import { solveArm } from './reach.js';
+import { voiceLevel } from '../audio/voice.js';
 
 export const SANTA = {
   x: 4.4,
@@ -22,47 +24,49 @@ export const SANTA = {
   ice: false,
   breathT: 1,
 };
+// arm joints, shared with the IK below
+const SHOULDER = { x: 0.385, y: 1.315 },
+  UPPER = 0.31,
+  FORE = 0.33;
 export function buildSanta() {
   const R = mulberry32(25),
     rr = (a, b) => a + (b - a) * R();
   const red = withRim(
     new THREE.MeshPhysicalMaterial({
-      color: '#a80c24',
-      roughness: 0.75,
-      sheen: 1,
-      sheenColor: C('#ff5a68'),
-      sheenRoughness: 0.4,
+      color: '#b40f22',
+      roughness: 0.88,
+      sheen: 0.6,
+      sheenColor: C('#ff6a5c'),
+      sheenRoughness: 0.55,
       map: T.fabric,
       bumpMap: T.fabric,
-      bumpScale: 2,
+      bumpScale: 0.7,
     }),
-    1.1,
+    0.7,
   );
   const redD = red.clone();
   redD.side = THREE.DoubleSide;
-  withRim(redD, 1.1);
+  withRim(redD, 0.7);
   const fur = withRim(
     new THREE.MeshPhysicalMaterial({
-      color: '#f3efe6',
+      color: '#fff6e8',
       roughness: 1,
-      sheen: 1,
-      sheenColor: C('#ffffff'),
-      sheenRoughness: 0.6,
+      sheen: 0.35,
+      sheenColor: C('#fff0dc'),
+      sheenRoughness: 0.9,
       map: T.fur,
-      bumpMap: T.fur,
-      bumpScale: 4,
     }),
-    0.8,
+    0.3,
   );
   const hair = withRim(
     new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      roughness: 0.65,
-      sheen: 1,
-      sheenColor: C('#ffffff'),
-      sheenRoughness: 0.35,
+      roughness: 0.92,
+      sheen: 0.3,
+      sheenColor: C('#fff4e4'),
+      sheenRoughness: 0.8,
     }),
-    0.5,
+    0.28,
   );
   const black = withRim(
     new THREE.MeshPhysicalMaterial({
@@ -108,31 +112,89 @@ export function buildSanta() {
     parent.add(g);
     return g;
   };
+  // short tufts standing out of a trim, combed slightly downwards, so its edge reads as fur
+  const tufts = (g, count, len) => {
+    const p = g.attributes.position,
+      n = g.attributes.normal,
+      out = [g];
+    for (let k = 0; k < count; k++) {
+      const i = Math.floor(R() * p.count),
+        a = V3(p.getX(i), p.getY(i), p.getZ(i)),
+        d = V3(n.getX(i) + rr(-0.45, 0.45), n.getY(i) + rr(-0.6, 0.25), n.getZ(i) + rr(-0.45, 0.45)).normalize(),
+        l = len * rr(0.6, 1.25);
+      const tuft = taper(
+        [
+          a.clone().addScaledVector(d, -l * 0.3),
+          a.clone().addScaledVector(d, l * 0.5),
+          a
+            .clone()
+            .addScaledVector(d, l)
+            .add(V3(0, -l * 0.35, 0)),
+        ],
+        l * 0.42,
+        l * 0.06,
+        3,
+        4,
+      );
+      // shaded like the trim underneath, so light falls on the fur as one soft surface
+      const tn = tuft.attributes.normal;
+      for (let j = 0; j < tn.count; j++) {
+        d.set(tn.getX(j) * 0.3 + n.getX(i), tn.getY(j) * 0.3 + n.getY(i), tn.getZ(j) * 0.3 + n.getZ(i)).normalize();
+        tn.setXYZ(j, d.x, d.y, d.z);
+      }
+      out.push(tuft);
+    }
+    return mergeGeometries(out);
+  };
   const ring = (r, tube, y, sz = 1) =>
-    fluff(
-      new THREE.TorusGeometry(r, tube, 18, 120)
-        .rotateX(Math.PI / 2)
-        .scale(1, 1, sz)
-        .translate(0, y, 0),
-      tube * 0.3,
-      55,
+    tufts(
+      fluff(
+        new THREE.TorusGeometry(r, tube * 0.9, 14, 90)
+          .rotateX(Math.PI / 2)
+          .scale(1, 1, sz)
+          .translate(0, y, 0),
+        tube * 0.16,
+        38,
+      ),
+      Math.round(r * tube * 60000),
+      0.017 + tube * 0.1,
     );
-  const lock = (pts, r, tint) => paint(taper(pts, r, r * 0.08, 7, 4), C('#f4f1ea').lerp(C('#bfc2cc'), tint));
+  // repeat the weave often enough that it looks like cloth and not like scales
+  const weave = (g, u, v) => {
+    const q = g.attributes.uv;
+    for (let i = 0; i < q.count; i++) q.setXY(i, q.getX(i) * u, q.getY(i) * v);
+    return g;
+  };
+  const lock = (pts, r, tint) => {
+    const g = paint(taper(pts, r, r * 0.08, 7, 4), C('#fbf5ea').lerp(C('#c9c2b8'), tint)),
+      p = g.attributes.position,
+      n = g.attributes.normal,
+      v = V3();
+    // the whole head of hair is lit as one round mass, with only a little sparkle per strand
+    for (let i = 0; i < n.count; i++) {
+      v.set(p.getX(i), (p.getY(i) - 0.08) * 0.35, p.getZ(i)).normalize();
+      v.set(v.x + n.getX(i) * 0.5, v.y + n.getY(i) * 0.5, v.z + n.getZ(i) * 0.5).normalize();
+      n.setXYZ(i, v.x, v.y, v.z);
+    }
+    return g;
+  };
 
   const root = new THREE.Group();
   scene.add(root);
   const body = group(root);
   const prof = [
-    [0, 0.52],
-    [0.36, 0.54],
-    [0.39, 0.66],
-    [0.43, 0.86],
-    [0.455, 1.0],
-    [0.43, 1.14],
-    [0.37, 1.3],
-    [0.27, 1.44],
-    [0.12, 1.52],
-    [0, 1.54],
+    [0, 0.5],
+    [0.385, 0.52],
+    [0.392, 0.62],
+    [0.388, 0.76],
+    [0.408, 0.9],
+    [0.424, 1.0],
+    [0.415, 1.1],
+    [0.375, 1.22],
+    [0.322, 1.33],
+    [0.245, 1.42],
+    [0.13, 1.485],
+    [0, 1.505],
   ];
   const coatG = new THREE.LatheGeometry(
     new THREE.SplineCurve(prof.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(48),
@@ -148,36 +210,55 @@ export function buildSanta() {
         a = Math.atan2(x, z),
         w = Math.exp(-((y - 0.92) ** 2) / 0.008) + Math.exp(-((y - 0.64) ** 2) / 0.02) * 0.8 + 0.15,
         k = 1 + w * (Math.sin(a * 13 + y * 30) * 0.014 + Math.sin(a * 7 - y * 45) * 0.01);
-      p.setXYZ(i, x * k, y, z * k * 0.9);
+      // broad shoulders over a round belly that sits forward
+      const wide = 1 + 0.16 * smoothstep(1.08, 1.36, y),
+        belly = z > 0 ? 1 + 0.09 * Math.exp(-((y - 0.99) ** 2) / 0.035) : 0.94;
+      p.setXYZ(i, x * k * wide, y, z * k * 0.9 * belly);
     }
     coatG.computeVertexNormals();
+    // the two poles have no area, so no normal of their own
+    const n = coatG.attributes.normal;
+    for (let i = 0; i < n.count; i++)
+      if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < 1e-3) n.setXYZ(i, 0, p.getY(i) > 1 ? 1 : -1, 0);
   }
-  const coat = add(coatG, red, body);
-  add(ring(0.382, 0.068, 0.565, 0.9), fur, body);
+  const coat = add(weave(coatG, 9, 5), red, body);
+  add(ring(0.39, 0.06, 0.555, 0.92), fur, body);
+  const front = (y) => profR(prof, y) * 0.9 * (1 + 0.09 * Math.exp(-((y - 0.99) ** 2) / 0.035)); // coat surface at the buttons
   const placket = (y0, y1) => {
     const s = [];
     for (let i = 0; i <= 6; i++) {
       const y = lerp(y0, y1, i / 6),
         e = i === 0 || i === 6 ? 0.5 : 1;
-      s.push([0, y, profR(prof, y) * 0.9 + 0.012, 0.062 * e, 0.032 * e]);
+      s.push([0, y, front(y) + 0.008, 0.05 * e, 0.026 * e]);
     }
-    return fluff(loft(s, 24, 8), 0.011, 55);
+    return tufts(fluff(loft(s, 20, 7), 0.006, 40), Math.round((y1 - y0) * 1300), 0.02);
   };
   add(placket(0.57, 0.91), fur, body);
   add(placket(1.07, 1.46), fur, body);
-  add(new THREE.CylinderGeometry(0.466, 0.462, 0.13, 56, 1, true).scale(1, 1, 0.9).translate(0, 0.985, 0), black, body);
-  for (const y of [0.922, 1.048])
+  const belted = (g) => {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) p.setZ(i, p.getZ(i) * 1.085);
+    return g;
+  };
+  add(
+    belted(new THREE.CylinderGeometry(0.438, 0.434, 0.12, 64, 1, true).scale(1, 1, 0.905).translate(0, 0.985, 0)),
+    black,
+    body,
+  );
+  for (const y of [0.927, 1.043])
     add(
-      new THREE.TorusGeometry(0.466, 0.009, 6, 64)
-        .rotateX(Math.PI / 2)
-        .scale(1, 1, 0.9)
-        .translate(0, y, 0),
+      belted(
+        new THREE.TorusGeometry(0.438, 0.008, 6, 64)
+          .rotateX(Math.PI / 2)
+          .scale(1, 1, 0.905)
+          .translate(0, y, 0),
+      ),
       black,
       body,
     );
   {
     // buckle
-    const z = 0.466 * 0.9 + 0.016,
+    const z = 0.438 * 0.905 * 1.085 + 0.014,
       frame = [
         [-0.095, 0.915],
         [0.095, 0.915],
@@ -189,7 +270,7 @@ export function buildSanta() {
     for (const q of frame) add(S0(0.017, 8, 6).translate(q.x, q.y, q.z), gold, body);
     add(box(0.12, 0.012, 0.012, 0.03, 0.985, z + 0.01), gold, body);
   }
-  add(ring(0.14, 0.05, 1.47), fur, body);
+  add(ring(0.17, 0.052, 1.455), fur, body);
 
   const legs = [],
     knees = [];
@@ -249,31 +330,62 @@ export function buildSanta() {
   }
   const arms = [];
   for (const s of [1, -1]) {
-    const pv = group(body, s * 0.355, 1.29, 0);
-    add(S0(0.105, 16, 12).scale(1, 0.95, 1), red, pv);
-    add(new THREE.CapsuleGeometry(0.103, 0.18, 6, 16).translate(0, -0.13, 0), red, pv);
-    const elbow = group(pv, 0, -0.26, 0);
-    add(S0(0.098, 16, 12), red, elbow);
+    const pv = group(body, s * SHOULDER.x, SHOULDER.y, 0);
     add(
-      fluff(new THREE.CylinderGeometry(0.096, 0.114, 0.2, 28, 8, true).translate(0, -0.1, 0), 0.006, 30),
+      weave(
+        loft(
+          [
+            [-s * 0.055, 0.075, 0, 0.02, 0.03],
+            [-s * 0.03, 0.06, 0, 0.08, 0.09],
+            [-s * 0.008, 0.01, 0, 0.108, 0.116],
+            [0, -0.09, 0, 0.107, 0.112],
+            [0, -0.2, 0, 0.101, 0.104],
+            [0, -UPPER, 0, 0.096, 0.098],
+            [0, -UPPER - 0.05, 0, 0.05, 0.05],
+          ],
+          24,
+          5,
+        ),
+        1,
+        1,
+      ),
+      red,
+      pv,
+    );
+    const elbow = group(pv, 0, -UPPER, 0);
+    add(S0(0.097, 18, 14), red, elbow);
+    add(
+      loft(
+        [
+          [0, 0.03, 0, 0.09, 0.092],
+          [0, -0.06, 0, 0.1, 0.1],
+          [0, -0.16, 0, 0.106, 0.106],
+          [0, -0.215, 0, 0.1, 0.1],
+        ],
+        24,
+        4,
+      ),
       redD,
       elbow,
     );
-    add(ring(0.104, 0.05, -0.21), fur, elbow);
-    const hand = group(elbow, 0, -0.3, 0);
-    add(new THREE.CylinderGeometry(0.074, 0.062, 0.09, 16).translate(0, 0.035, 0), black, hand);
-    add(S0(0.085, 18, 14).scale(0.72, 1.15, 0.9).translate(0, -0.015, 0), black, hand);
-    add(new THREE.CapsuleGeometry(0.028, 0.055, 4, 10).rotateX(-0.75).translate(-s * 0.025, -0.01, 0.072), black, hand);
-    for (let k = 0; k < 3; k++)
-      add(
-        new THREE.TorusGeometry(0.047, 0.004, 4, 10, Math.PI)
-          .rotateY(Math.PI / 2)
-          .translate(s * 0.05, -0.03, -0.03 + k * 0.03),
-        black,
-        hand,
-        false,
+    add(ring(0.088, 0.044, -0.215), fur, elbow);
+    // the glove: IK puts the point between palm and fingertips on whatever he holds
+    const hand = group(elbow, 0, -FORE, 0);
+    const glove = [
+      new THREE.CylinderGeometry(0.06, 0.056, 0.09, 16).translate(0, 0.055, 0),
+      S0(0.06, 18, 14).scale(0.68, 1.05, 1).translate(0, 0.005, 0),
+      new THREE.CapsuleGeometry(0.0195, 0.05, 4, 10).rotateX(-0.6).translate(-s * 0.016, 0.0, 0.064),
+    ];
+    for (let k = 0; k < 4; k++) {
+      const z = 0.041 - k * 0.0275,
+        l = 0.052 - Math.abs(k - 1.4) * 0.006;
+      glove.push(
+        new THREE.CapsuleGeometry(0.0168, l, 4, 10).rotateZ(-s * 0.22).translate(-s * 0.006, -0.06, z),
+        new THREE.CapsuleGeometry(0.0155, l * 0.6, 4, 10).rotateZ(-s * 0.75).translate(-s * 0.03, -0.103, z),
       );
-    arms.push({ pv, elbow, hand });
+    }
+    add(mergeGeometries(glove), black, hand);
+    arms.push({ pv, elbow, hand, w: 0, target: V3(), q: new THREE.Quaternion() });
   }
 
   // head: one sculpted surface with eye sockets, brow and cheeks, flushed where the cold bites
@@ -334,9 +446,25 @@ export function buildSanta() {
       ey = 0.214;
     eyes.push(
       paint(S0(0.021, 18, 14).translate(ex, ey, 0.151), '#e9e4de'),
-      paint(S0(0.0115, 14, 10).scale(1, 1, 0.55).translate(ex, ey, 0.1705), '#3f79b0'),
-      paint(S0(0.0058, 10, 8).scale(1, 1, 0.55).translate(ex, ey, 0.1757), '#08070a'),
-      paint(S0(0.003, 6, 4).translate(ex + 0.005, ey + 0.005, 0.179), '#ffffff'),
+      paint(
+        S0(0.0142, 16, 12)
+          .scale(1, 1, 0.5)
+          .translate(ex, ey - 0.002, 0.1672),
+        '#1d3a55',
+      ),
+      paint(
+        S0(0.0126, 16, 12)
+          .scale(1, 1, 0.5)
+          .translate(ex, ey - 0.002, 0.1688),
+        '#4b8fc4',
+      ),
+      paint(
+        S0(0.0074, 12, 9)
+          .scale(1, 1, 0.5)
+          .translate(ex, ey - 0.002, 0.1725),
+        '#08070a',
+      ),
+      paint(S0(0.0032, 8, 6).translate(ex + 0.005, ey + 0.004, 0.1762), '#ffffff'),
     );
     const lid = group(head, ex, ey, 0.151);
     add(
@@ -378,11 +506,16 @@ export function buildSanta() {
       new THREE.TorusGeometry(0.036, 0.0032, 6, 36)
         .scale(1, 0.82, 1)
         .rotateY(s * 0.12)
-        .translate(s * 0.056, 0.194, 0.215),
+        .translate(s * 0.056, 0.208, 0.214),
     );
     wire.push(
       taper(
-        [V3(s * 0.092, 0.2, 0.21), V3(s * 0.155, 0.21, 0.13), V3(s * 0.178, 0.205, 0.02), V3(s * 0.172, 0.16, -0.01)],
+        [
+          V3(s * 0.092, 0.212, 0.206),
+          V3(s * 0.155, 0.21, 0.13),
+          V3(s * 0.178, 0.205, 0.02),
+          V3(s * 0.172, 0.16, -0.01),
+        ],
         0.0028,
         0.0028,
         20,
@@ -393,13 +526,13 @@ export function buildSanta() {
       new THREE.CircleGeometry(0.035, 28)
         .scale(1, 0.82, 1)
         .rotateY(s * 0.12)
-        .translate(s * 0.056, 0.194, 0.215),
+        .translate(s * 0.056, 0.208, 0.214),
       glass,
       head,
       false,
     );
   }
-  wire.push(taper([V3(-0.021, 0.202, 0.217), V3(0, 0.213, 0.232), V3(0.021, 0.202, 0.217)], 0.003, 0.003, 10, 5));
+  wire.push(taper([V3(-0.021, 0.212, 0.216), V3(0, 0.22, 0.226), V3(0.021, 0.212, 0.216)], 0.003, 0.003, 10, 5));
   add(mergeGeometries(wire), gold, head, false);
   const mouth = group(head, 0, 0.108, 0.176);
   add(paint(S0(0.028, 16, 12).scale(1.35, 0.5, 0.45), '#3a0d10'), gloss, mouth, false);
@@ -413,11 +546,12 @@ export function buildSanta() {
         loft(
           [
             [0, 0.14, -0.01, 0.01, 0.01],
-            [0, 0.085, 0.05, 0.15, 0.085],
-            [0, 0.015, 0.1, 0.135, 0.08],
-            [0, -0.07, 0.2, 0.095, 0.048],
-            [0, -0.13, 0.26, 0.045, 0.025],
-            [0, -0.16, 0.27, 0.004, 0.004],
+            [0, 0.085, 0.04, 0.15, 0.08],
+            [0, 0.015, 0.085, 0.148, 0.076],
+            [0, -0.06, 0.15, 0.12, 0.05],
+            [0, -0.125, 0.2, 0.075, 0.03],
+            [0, -0.165, 0.225, 0.03, 0.014],
+            [0, -0.18, 0.23, 0.004, 0.004],
           ],
           32,
           8,
@@ -425,7 +559,7 @@ export function buildSanta() {
         0.012,
         60,
       ),
-      () => C('#dcd9d4'),
+      () => C('#e6dfd2'),
     ),
     hair,
     jaw,
@@ -453,17 +587,17 @@ export function buildSanta() {
     return p;
   };
   const beard = [];
-  for (let i = 0; i < 760; i++) {
+  for (let i = 0; i < 1000; i++) {
     const a = rr(-1.75, 1.75),
       front = Math.max(0, Math.cos(a)),
-      y0 = rr(0.02, 0.06) + (1 - front) * rr(0.02, 0.13) + (Math.abs(a) > 0.55 ? rr(0, 0.05) : 0);
+      y0 = rr(-0.035, 0.07) + (1 - front) * rr(0.02, 0.13) + (Math.abs(a) > 0.55 ? rr(0, 0.05) : 0);
     const rx = 0.158 * Math.sqrt(Math.max(0.2, 1 - ((y0 - 0.17) / 0.18) ** 2)),
-      len = rr(0.07, 0.13) + front ** 3 * rr(0.05, 0.14);
+      len = rr(0.09, 0.15) + front ** 2 * rr(0.05, 0.15);
     const p0 = V3(Math.sin(a) * rx, y0, Math.cos(a) * rx + 0.022),
       p1 = V3(p0.x * 1.22, y0 - len * 0.45, p0.z + 0.06 * front + 0.02),
-      p2 = V3(p0.x * rr(0.55, 0.95), y0 - len, p0.z + rr(0.03, 0.1) * front);
+      p2 = V3(p0.x * rr(0.72, 1.08), y0 - len, p0.z + rr(0.03, 0.11) * front);
     beard.push(
-      lock(bez(p0, p1, p2, rr(0.006, 0.02), rr(7, 13), rr(0, TAU)).map(onChest), rr(0.009, 0.015), rr(0, 0.55)),
+      lock(bez(p0, p1, p2, rr(0.006, 0.02), rr(7, 13), rr(0, TAU)).map(onChest), rr(0.011, 0.018), rr(0, 0.45)),
     );
   }
   add(mergeGeometries(beard), hair, jaw);
@@ -482,7 +616,7 @@ export function buildSanta() {
     }
     for (let i = 0; i < 26; i++) {
       const u = rr(0, 1),
-        p0 = V3(s * (0.022 + u * 0.075), 0.248 + Math.sin(u * 2.6) * 0.012, 0.188 - u * u * 0.03);
+        p0 = V3(s * (0.022 + u * 0.075), 0.25 + Math.sin(u * 2.6) * 0.008 + (1 - u) * 0.013, 0.188 - u * u * 0.03);
       top.push(
         lock(
           [
@@ -526,9 +660,9 @@ export function buildSanta() {
   }
   const hat = group(head, 0, 0.305, 0);
   hat.rotation.x = -0.14;
-  add(hatG, redD, hat);
-  add(ring(0.183, 0.055, 0.005), fur, hat);
-  add(fluff(S0(0.078, 40, 30), 0.016, 60).translate(0.27, 0.36, -0.2), fur, hat);
+  add(weave(hatG, 5, 3), redD, hat);
+  add(ring(0.18, 0.05, 0.005), fur, hat);
+  add(tufts(fluff(S0(0.066, 28, 20), 0.008, 40), 700, 0.026).translate(0.27, 0.36, -0.2), fur, hat);
   // the sack (shows the gifts you carry)
   const sack = group(body, 0.06, 1.18, -0.43);
   const sg = S0(0.36, 40, 30).scale(0.95, 1.08, 0.72);
@@ -549,17 +683,30 @@ export function buildSanta() {
     peeks.push(m);
   }
   add(
-    new THREE.TorusGeometry(0.42, 0.02, 6, 30, Math.PI * 0.9).rotateZ(1.2).translate(0.15, 0.25, 0.18),
+    taper(
+      [
+        V3(-0.06, 1.6, -0.4),
+        V3(-0.2, 1.53, -0.2),
+        V3(-0.255, 1.455, 0.02),
+        V3(-0.24, 1.34, 0.23),
+        V3(-0.15, 1.2, 0.365),
+        V3(-0.02, 1.06, 0.425),
+      ],
+      0.021,
+      0.021,
+      40,
+      8,
+    ),
     std({ color: '#5a3a24', roughness: 0.8 }),
-    sack,
+    body,
     false,
   );
   const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.22, 8).rotateX(-Math.PI / 2), M.carrot);
-  carrot.position.set(0, -0.02, 0.1);
+  carrot.position.set(0, -0.05, 0.08);
   carrot.visible = false;
   arms[1].hand.add(carrot);
   const snowball = new THREE.Mesh(S0(0.085, 12, 9), M.snowSoft);
-  snowball.position.set(0, -0.05, 0.05);
+  snowball.position.set(0.03, -0.075, 0.02);
   snowball.visible = false;
   arms[1].hand.add(snowball);
   Object.assign(SANTA, {
@@ -579,6 +726,7 @@ export function buildSanta() {
     carrot,
     snowball,
     anim: { ...santaRest(), open: 0 },
+    pose: { lean: 0, roll: 0, nod: 0, smile: 0, kneel: false },
   });
 }
 const santaRest = () => ({
@@ -601,7 +749,24 @@ const santaRest = () => ({
   belly: 0,
   open: 0,
 });
-const _sb = new THREE.Vector3();
+const _sb = new THREE.Vector3(),
+  _pole = new THREE.Vector3();
+// bend each arm so the glove sits on its target (world space), blended in by w
+function reachArms() {
+  const S = SANTA;
+  if (!S.arms[0].w && !S.arms[1].w) return;
+  S.root.updateMatrixWorld(true);
+  S.arms.forEach((arm, k) => {
+    if (!arm.w) return;
+    const sd = k ? -1 : 1;
+    S.body.worldToLocal(_sb.copy(arm.target));
+    _sb.sub(arm.pv.position);
+    const e = solveArm(arm.q, _sb, UPPER, FORE + 0.045, _pole.set(sd * 0.75, -0.8, -0.35));
+    arm.pv.quaternion.slerp(arm.q, arm.w);
+    arm.elbow.rotation.x = lerp(arm.elbow.rotation.x, e, arm.w);
+  });
+}
+
 export function animateSanta(t) {
   const S = SANTA,
     a = S.anim;
@@ -655,13 +820,21 @@ export function animateSanta(t) {
     R.elbR = p < 0.45 ? -1.5 : -0.1;
     R.lean = p < 0.45 ? -0.05 : 0.12;
   }
-  if (S.act === 'give') {
-    R.armL = R.armR = -0.85;
-    R.armLz = 0.22;
-    R.armRz = -0.22;
-    R.elbL = R.elbR = -0.6;
-    R.lean = 0.12;
-    R.open = 0.2;
+  if (S.act === 'hand') {
+    // hands go where src/game/handover.js puts them; here the body follows
+    const P = S.pose;
+    R.lean = P.lean;
+    R.roll = P.roll;
+    R.headPitch = P.nod;
+    R.open = P.smile;
+    R.belly += P.smile * Math.sin(t * 11) * 0.025;
+    if (P.kneel) {
+      R.yOff = -0.3;
+      R.legL = -1.42;
+      R.kneeL = 1.42;
+      R.legR = 0.2;
+      R.kneeR = 1.5;
+    }
   }
   if (S.act === 'wave') {
     R.armRz = -2.2 + Math.sin(t * 9) * 0.2;
@@ -675,6 +848,8 @@ export function animateSanta(t) {
     R.kneeL = R.kneeR = 0.7;
     R.yOff = -0.08;
   }
+  const loud = voiceLevel(S);
+  if (loud > 0) R.open = 0.12 + loud * 0.9;
   if (S.lookAt) {
     const ang = wrapAngle(Math.atan2(S.lookAt.x - S.x, S.lookAt.z - S.z) - S.heading);
     R.headYaw = clamp(ang, -0.9, 0.9);
@@ -695,9 +870,10 @@ export function animateSanta(t) {
   S.arms[0].elbow.rotation.x = a.elbL;
   S.arms[1].elbow.rotation.x = a.elbR;
   S.head.rotation.set(a.headPitch, a.headYaw, 0, 'YXZ');
+  reachArms();
   const blink = t % 4.1 < 0.13 || (t % 11.7 > 0.3 && t % 11.7 < 0.42) ? 1 : 0;
   for (const lid of S.lids) lid.rotation.x = lerp(0.12 + a.open * 0.4, 1.55, blink); // eyes crinkle when he laughs
-  S.mouth.scale.set(1 + a.open * 0.15, 0.45 + a.open * 1.3, 1);
+  S.mouth.scale.set(1 + a.open * 0.15, 0.2 + a.open * 1.5, 1);
   S.jaw.position.y = -a.open * 0.022;
   S.hat.rotation.z = Math.sin(S.phase) * 0.06 * clamp(sp / 3, 0, 1);
   S.breathT -= clock.dt;

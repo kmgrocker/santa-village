@@ -24,7 +24,7 @@ export function spawnPopulation() {
   // the named cast
   for (const d of NIGHT.cast) {
     if (d.dog) {
-      const dog = makeDog({ x: d.at[0], z: d.at[1], color: '#c8a070', scale: 0.85, collar: false });
+      const dog = makeDog({ x: d.at[0], z: d.at[1], color: '#c8a070', scale: 0.9, collar: false, flop: true });
       dog.home = d.at.slice();
       dog.name = 'Pip';
       NAMED[d.key] = { ...d, dog, ref: dog };

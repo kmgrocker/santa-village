@@ -5,6 +5,7 @@ import { IS_TOUCH } from '../core/quality.js';
 import { camera } from '../core/renderer.js';
 import { DEER } from '../characters/reindeer.js';
 import { SANTA } from '../characters/santa.js';
+import { HANDOVER } from '../game/handover.js';
 import { GAME, NAMED } from '../game/state.js';
 import { findInteraction } from '../game/interactions.js';
 import { lineText } from '../game/dialogue.js';
@@ -72,16 +73,19 @@ export function bubble(speaker, name, text, dur = 4) {
   }
   el.appendChild(document.createTextNode(text));
   $('#labels').appendChild(el);
-  UI.bubbles.push({ sp: speaker, el, t: dur });
+  const made = { sp: speaker, el, t: dur };
+  UI.bubbles.push(made);
   if (UI.bubbles.length > 4) {
     const b = UI.bubbles.shift();
     b.el.remove();
   }
+  return made;
 }
 // a line from data/dialogue.json: text bubble, plus the recording when there is one
 export function say(speaker, name, id, dur = 4, vars) {
-  bubble(speaker, name, lineText(id, vars), dur);
-  speak(id, speaker);
+  const b = bubble(speaker, name, lineText(id, vars), dur);
+  // the text stays up for as long as the voice needs
+  speak(id, speaker).then((s) => (b.t = Math.max(b.t, s && s + 0.5)));
 }
 function giftIcon(hex) {
   return `<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="5" y="10" width="20" height="16" rx="2" fill="${hex}"/><rect x="3.5" y="7" width="23" height="5" rx="1.5" fill="${hex}" stroke="rgba(0,0,0,.18)"/><rect x="13" y="7" width="4" height="19" fill="#f2d27a"/><path d="M15 7c-3-5-8-4-6-1 1 1.5 4 1 6 1zM15 7c3-5 8-4 6-1-1 1.5-4 1-6 1z" fill="#f2d27a"/><\/svg>`;
@@ -157,6 +161,7 @@ function nameTag(key, n) {
     $('#labels').appendChild(el);
     UI.tags.set(key, el);
   }
+  if (el.lastChild.textContent !== n.role) el.lastChild.textContent = n.role;
   return el;
 }
 const markerPool = [];
@@ -277,7 +282,7 @@ export function uiStep() {
     $('#promptKey').textContent = IS_TOUCH ? 'Tap' : 'E';
     pr.classList.add('on');
   } else pr.classList.remove('on');
-  $('#hint').style.opacity = it ? 0 : '';
+  $('#hint').style.opacity = it || HANDOVER.on ? 0 : '';
   if (UI.hintT > 0 && play) {
     UI.hintT -= clock.dt;
     if (UI.hintT <= 0) $('#hint').classList.add('gone');

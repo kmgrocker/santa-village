@@ -20,6 +20,15 @@ export function giftStep(t) {
     const i = g.i;
     const show = g.state === 'ground' || g.state === 'imp';
     if (!show) {
+      // given: it is in somebody's hands
+      const H = g.hold;
+      if (H && H.k > 0.01 && !g.keeper?.hidden && !g.keeper?.unseen) {
+        _gm.compose(H.p, _qq.setFromEuler(_ee.set(0, H.yaw, H.tilt)), _ss.set(H.w * H.k, H.h * H.k, H.w * H.k));
+        GIFTV.box.setMatrixAt(i, _gm);
+        GIFTV.rib.setMatrixAt(i, _gm);
+        GIFTV.beam.setMatrixAt(i, ZERO_M);
+        continue;
+      }
       GIFTV.box.setMatrixAt(i, ZERO_M);
       GIFTV.rib.setMatrixAt(i, ZERO_M);
       GIFTV.beam.setMatrixAt(i, ZERO_M);

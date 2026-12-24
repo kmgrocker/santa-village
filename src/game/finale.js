@@ -17,12 +17,14 @@ import { setFireworksOn, setFireworksTimer } from './fireworks.js';
 import { SLEIGH } from './sleigh.js';
 import { saveProgress } from './save.js';
 import { AUDIO } from '../audio/audio.js';
+import { finishHandover } from './handover.js';
 import { applyGlow } from '../core/settings.js';
 import { clearToasts, toast } from '../ui/hud.js';
 
 export const FINALE = { chimes: 0, star: false, flight: null, endShown: false };
 export function startFinale() {
   if (GAME.mode !== 'play') return;
+  finishHandover();
   GAME.mode = 'finale';
   GAME.finaleT = 0;
   FINALE.chimes = 0;

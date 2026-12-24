@@ -1,9 +1,8 @@
 // Interactions
-import { $, C, clock, damp, dampAngle, pick, rnd, rng } from '../core/helpers.js';
+import { $, C, clamp, clock, damp, dampAngle, pick, rnd, rng, wrapAngle } from '../core/helpers.js';
 import { PADDOCK, RINK } from '../world/layout.js';
 import { BULB_MAT } from '../world/instanced.js';
 import { PEOPLE } from '../characters/townsfolk.js';
-import { DRIG } from '../characters/dogs.js';
 import { DEER, RRIG, writeDeer } from '../characters/reindeer.js';
 import { SANTA } from '../characters/santa.js';
 import { findPath, groundY, resolveAgent, zoneName } from '../sim/navigation.js';
@@ -13,12 +12,16 @@ import { fx, fxBurst } from './particles.js';
 import { SPARKS, launchSpark } from './sparks.js';
 import { startFinale } from './finale.js';
 import { saveProgress } from './save.js';
+import { HANDOVER, giveToKeep, letGo, startHandover } from './handover.js';
+import { stopAutoWalk } from './autoWalk.js';
+import { CAM, clearView } from '../ui/camera.js';
 import { AUDIO } from '../audio/audio.js';
-import { hasVoice, speak } from '../audio/voice.js';
+import { hasVoice, speak, warmVoice } from '../audio/voice.js';
 import { hasLine, lineIds, lineText } from './dialogue.js';
 import { say, toast, updateProgressHUD, updateSackHUD } from '../ui/hud.js';
 
 export function findInteraction() {
+  if (HANDOVER.on) return null;
   const S = SANTA;
   const d2 = (o) => Math.hypot(o.x - S.x, o.z - S.z);
   for (const g of GAME.sack) {
@@ -64,6 +67,7 @@ function sackHint(title) {
   );
 }
 export function doInteract(it) {
+  if (HANDOVER.on) return;
   if (!it) {
     sackHint('Nobody here is waiting for these');
     return;
@@ -105,29 +109,38 @@ export function doInteract(it) {
   }
 }
 export function deliver(g) {
-  const o = g.owner;
+  const o = g.owner,
+    n = g.ownerKey ? NAMED[g.ownerKey] : null,
+    line = !n ? pick(lineIds('crowd.thanks')) : n.dog ? null : `${n.key}.give`;
   GAME.sack.splice(GAME.sack.indexOf(g), 1);
   g.state = 'done';
   updateSackHUD();
-  SANTA.act = 'give';
-  SANTA.actT = 0.9;
-  SANTA.lookAt = o;
-  setTimeout(() => (SANTA.lookAt = null), 1500);
-  AUDIO.deliver();
-  if (o.i !== undefined && PEOPLE[o.i] === o) {
-    o.react = 'cheer';
-    o.reactT = 2.6;
-    o.heading = Math.atan2(SANTA.x - o.x, SANTA.z - o.z);
-  }
-  const n = g.ownerKey ? NAMED[g.ownerKey] : null;
-  if (n && n.dog) {
-    n.dog.collar = true;
-    DRIG.color('collar', n.dog.i, 0, C('#b3152c'));
-    toast('Pip has a name now', lineText('pip.give'));
-    setTimeout(() => adoptPip(), 2500);
-  } else if (n) say(o, n.short, `${n.key}.give`, 5);
-  else say(o, null, pick(lineIds('crowd.thanks')), 4);
+  stopAutoWalk();
+  if (line) warmVoice(line);
   GAME.lastProgress = GAME.elapsed;
+  startHandover(
+    g,
+    {
+      taken: () => lightTheTree(g),
+      thanks: () => {
+        if (line) return say(o, n ? n.short : null, line, n ? 5 : 4);
+        n.role = 'Terrier, very good boy';
+        toast('Pip has a name now', lineText('pip.give'));
+        setTimeout(adoptPip, 2500);
+      },
+      done: () => {
+        afterHandover(g);
+        checkMidnight();
+      },
+    },
+    CAM.yaw,
+    clearView,
+  );
+}
+// the thank-you turns into a spark that flies to the Great Fir
+function lightTheTree(g) {
+  const o = g.owner;
+  AUDIO.deliver();
   launchSpark(o.x, 2.0, o.z, () => {
     GAME.delivered++;
     const before = Math.floor(GAME.litTarget + 1e-6);
@@ -149,12 +162,12 @@ export function deliver(g) {
       );
       AUDIO.tier();
     }
-    afterDelivery(g);
     saveProgress();
     checkMidnight();
   });
 }
-function afterDelivery(g) {
+// what the gift sets in motion, once Santa has stepped back
+function afterHandover(g) {
   const k = g.ownerKey;
   if (k === 'tomas' || k === 'lena') {
     const both = GIFTS.filter((x) => x.ownerKey === 'tomas' || x.ownerKey === 'lena').every((x) => x.state === 'done');
@@ -162,8 +175,7 @@ function afterDelivery(g) {
   }
   if (k === 'wren') AUDIO.setCarolFull(true);
   if (k === 'jun') AUDIO.setViolinFixed(true);
-  if (k === 'sam') proposal();
-  if (k === 'felix') NAMED.felix.person.react = 'cheer';
+  if (k === 'sam') proposal(g);
 }
 function startHelpers() {
   GAME.helpers = true;
@@ -177,42 +189,55 @@ function startHelpers() {
   }
   toast('You have helpers', 'Tomas and Lena will point the way if you get stuck.');
 }
-function proposal() {
+function proposal(g) {
   const sam = NAMED.sam.person,
     priya = NAMED.priya.person;
-  sam.mode = 'fixed';
-  sam.fixed = true;
   priya.mode = 'fixed';
   priya.fixed = true;
   priya.pose = 'idle';
-  sam.pose = 'idle';
-  const ax = priya.x,
-    az = priya.z;
-  sam.x = ax + 0.8;
-  sam.z = az;
-  sam.heading = Math.atan2(ax - sam.x, az - sam.z);
-  priya.heading = Math.atan2(sam.x - ax, sam.z - az);
-  setTimeout(() => {
-    sam.pose = 'kneel';
-  }, 1200);
-  setTimeout(() => {
-    priya.react = 'cheer';
-    priya.reactT = 4;
-    say(priya, 'Priya', 'priya.yes', 4);
-    for (const p of PEOPLE)
-      if (!p.hidden && Math.hypot(p.x - ax, p.z - az) < 14 && p !== sam && p !== priya) {
-        p.react = 'clap';
-        p.reactT = 3;
-      }
-    AUDIO.tier();
-  }, 3600);
-  setTimeout(() => {
-    sam.pose = 'skate';
-    priya.pose = 'skate';
-    sam.mode = priya.mode = 'skate';
-    sam.fixed = priya.fixed = false;
-    sam.skA = priya.skA - 0.2;
-  }, 9000);
+  priya.faceTo = [sam.x, sam.z];
+  // Sam skates round the ice to her, the short way, ring box in hand
+  const angle = (p) => Math.atan2(p.z - RINK.z, p.x - RINK.x),
+    gap = () => wrapAngle(angle(priya) - angle(sam));
+  sam.pose = sam.mode = 'skate';
+  sam.skA = angle(sam);
+  sam.skR = clamp(Math.hypot(priya.x - RINK.x, priya.z - RINK.z), 3.2, 6.2);
+  sam.skDir = Math.sign(gap()) || 1;
+  sam.skSpeed = 2.8;
+  const t0 = clock.time;
+  const arrive = setInterval(() => {
+    const near = Math.hypot(sam.x - priya.x, sam.z - priya.z) < 1.35 && sam.pose === 'skate';
+    if (!near && clock.time - t0 < 15) return;
+    clearInterval(arrive);
+    sam.mode = 'fixed';
+    sam.pose = 'idle';
+    sam.fixed = true;
+    sam.faceTo = [priya.x, priya.z];
+    priya.faceTo = [sam.x, sam.z];
+    setTimeout(() => {
+      sam.pose = 'kneel';
+      giveToKeep(sam, g, { box: g.hold, offer: true });
+    }, 700);
+    setTimeout(() => {
+      letGo(sam);
+      giveToKeep(priya, g, { box: g.hold, wait: 4 });
+      say(priya, 'Priya', 'priya.yes', 4);
+      for (const p of PEOPLE)
+        if (!p.hidden && Math.hypot(p.x - priya.x, p.z - priya.z) < 14 && p !== sam && p !== priya) {
+          p.react = 'clap';
+          p.reactT = 3;
+        }
+      AUDIO.tier();
+    }, 3100);
+    setTimeout(() => {
+      sam.pose = 'skate';
+      priya.pose = 'skate';
+      sam.mode = priya.mode = 'skate';
+      sam.fixed = priya.fixed = false;
+      sam.faceTo = priya.faceTo = null;
+      sam.skA = priya.skA - 0.2;
+    }, 8500);
+  }, 100);
 }
 function adoptPip() {
   const pip = NAMED.pip.dog,
@@ -324,13 +349,19 @@ export function deerStep(t) {
   RRIG.flush();
 }
 export function checkMidnight() {
-  if (GAME.delivered >= GAME.totalGifts && GAME.deerHome >= GAME.totalDeer && GAME.mode === 'play' && !SPARKS.length)
+  if (
+    GAME.delivered >= GAME.totalGifts &&
+    GAME.deerHome >= GAME.totalDeer &&
+    GAME.mode === 'play' &&
+    !SPARKS.length &&
+    !HANDOVER.on
+  )
     setTimeout(startFinale, 2600);
 }
 
 // Ho-Ho-Ho
 export function hoHoHo() {
-  if (GAME.hoCD > 0 || GAME.mode !== 'play') return;
+  if (GAME.hoCD > 0 || GAME.mode !== 'play' || HANDOVER.on) return;
   GAME.hoCD = 6;
   SANTA.act = 'ho';
   SANTA.actT = 1.4;

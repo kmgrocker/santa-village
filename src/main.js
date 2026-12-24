@@ -40,6 +40,7 @@ import { setupTouch, toggleHelp, toggleHud, toggleSound } from './core/input.js'
 import { buildFootprints, santaStep } from './game/movement.js';
 import { CAM, cameraStep } from './ui/camera.js';
 import { enterPlay, startIntro } from './ui/intro.js';
+import { finishHandover, handoverStep, HANDOVER } from './game/handover.js';
 import { giftStep, perfStep, treeStep } from './game/worldUpdates.js';
 
 let lastNow = performance.now();
@@ -72,6 +73,7 @@ function frame(now) {
   }
   crowdStep(t);
   dogStep(t);
+  handoverStep(SANTA.wantsToGo);
   deerStep(t);
   impStep(t);
   giftStep(t);
@@ -225,6 +227,8 @@ window.__starlight = {
     return IMPLIST;
   },
   startFinale,
+  HANDOVER,
+  finishHandover,
   deliver,
   doInteract,
   findInteraction,

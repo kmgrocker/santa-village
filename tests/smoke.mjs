@@ -5,6 +5,7 @@
 //   full     all 24 gifts and 8 reindeer, up to the finale
 //   finale   a finished save is resumed, then the twelve chimes and the Star
 //   flight   the sleigh flight, end card and free roam
+//   handover hands really touch the gift, for every kind of person (handover2: the other half)
 //
 //   npm test                        everything
 //   npm test -- short finale        only these parts
@@ -118,6 +119,90 @@ async function checkData(h) {
   if (bad.length) throw new Error('night data: ' + bad.join('; '));
 }
 
+// runs in the page: give one gift with the E key's own code path and measure hands against their
+// targets on every frame in which Santa and the owner both hold it
+async function handOver(who) {
+  const G = __starlight,
+    S = G.SANTA;
+  const { PRIG } = await import('/src/characters/townsfolk.js');
+  const g = G.GIFTS.find((g) => g.state !== 'done' && (who === 'crowd' ? g.crowd : g.ownerKey === who)),
+    o = g.owner;
+  if (g.imp) g.imp = g.imp.gift = null;
+  g.state = 'sack';
+  G.GAME.sack.push(g);
+  const front = o.pose === 'sit' || o.pose === 'vendor',
+    a = front ? o.heading : o.heading + 0.4,
+    d = o.pose === 'vendor' ? 2.1 : 1.6;
+  Object.assign(S, { x: o.x + Math.sin(a) * d, z: o.z + Math.cos(a) * d, vx: 0, vz: 0 });
+  await new Promise(requestAnimationFrame);
+  G.doInteract({ kind: 'give', gift: g });
+  const v = S.x !== undefined && S.root.position.clone(),
+    m = S.root.matrix.clone();
+  let gap = 0,
+    frames = 0,
+    apart = 9;
+  const t0 = performance.now();
+  while (G.HANDOVER.on && performance.now() - t0 < 12000) {
+    await new Promise(requestAnimationFrame);
+    const h = G.HANDOVER.on;
+    // one goes all the way to the end by itself, the others are cut short the way walking off does it
+    if (h && who !== 'crowd' && h.t > 3.4) G.finishHandover();
+    if (!h || h.walking || h.t < 1.8 || h.t > 2.15) continue;
+    frames++;
+    apart = Math.min(apart, Math.hypot(S.x - o.x, S.z - o.z));
+    for (const arm of S.arms) {
+      v.set(0, -0.045, 0);
+      arm.hand.updateWorldMatrix(true, false);
+      gap = Math.max(gap, v.applyMatrix4(arm.hand.matrixWorld).distanceTo(arm.target));
+    }
+    if (o.reach)
+      for (const k of [0, 1]) {
+        if (!(k ? o.reach.wR : o.reach.wL)) continue;
+        m.fromArray(PRIG.parts.mitten.arr, (o.i * 2 + k) * 16);
+        gap = Math.max(
+          gap,
+          v
+            .set(0, -0.3, 0)
+            .applyMatrix4(m)
+            .distanceTo(k ? o.reach.R : o.reach.L),
+        );
+      }
+  }
+  const pip = who === 'pip';
+  return {
+    gap: +gap.toFixed(3),
+    apart: +apart.toFixed(2),
+    frames,
+    kept: pip ? o.collar : !!g.hold && !!o.carry,
+    free: !G.HANDOVER.on && !S.act,
+  };
+}
+
+async function handovers(h, kinds) {
+  await h.open();
+  await h.begin('#bFull');
+  const bad = [];
+  for (const who of kinds) {
+    const r = await h.page.evaluate(handOver, who);
+    h.log(who, JSON.stringify(r));
+    if (!r.frames || r.gap > 0.06) bad.push(`${who}: a hand is ${r.gap} m away from the gift while both hold it`);
+    if (r.apart < 0.9) bad.push(`${who}: Santa stands only ${r.apart} m away`);
+    if (!r.kept) bad.push(`${who}: does not have the gift afterwards`);
+    if (!r.free) bad.push(`${who}: Santa is still held after the handover`);
+  }
+  if (kinds.includes('sam')) {
+    // his gift is a ring: he has to reach Priya with it, on the ice
+    await h.until(() => __starlight.NAMED.priya.person.carry, null, 25000);
+    const d = await h.page.evaluate(() => {
+      const { sam, priya } = __starlight.NAMED;
+      return Math.hypot(sam.person.x - priya.person.x, sam.person.z - priya.person.z);
+    });
+    h.log(`Sam proposed from ${d.toFixed(2)} m away`);
+    if (d < 0.6 || d > 1.7) bad.push(`Sam proposed from ${d.toFixed(2)} m away`);
+  }
+  if (bad.length) throw new Error(bad.join('; '));
+}
+
 async function walkingAndGuide(h, i) {
   const at = () => h.page.evaluate(() => [__starlight.SANTA.x, __starlight.SANTA.z]);
   await h.page.evaluate(() => ([__starlight.SANTA.x, __starlight.SANTA.z] = __starlight.NIGHT.santaStart));
@@ -202,6 +287,8 @@ const PARTS = {
     await checkData(h);
     await playNight(h, false);
   },
+  handover: (h) => handovers(h, ['crowd', 'tomas', 'otto', 'pip']),
+  handover2: (h) => handovers(h, ['sam', 'felix', 'jun', 'bram']),
   finale: async (h) => {
     await resumeFinished(h);
     await h.until(() => __starlight.GAME.finaleT > 22.5, null, 60000);

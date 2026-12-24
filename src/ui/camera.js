@@ -1,6 +1,6 @@
 // Camera
 import * as THREE from 'three';
-import { clamp, clock, damp, dampAngle, lerp } from '../core/helpers.js';
+import { clamp, clock, damp, dampAngle, lerp, smoothstep, wrapAngle } from '../core/helpers.js';
 import { camera } from '../core/renderer.js';
 import { TREE } from '../world/layout.js';
 import { SANTA } from '../characters/santa.js';
@@ -9,10 +9,14 @@ import { GAME } from '../game/state.js';
 import { FINALE } from '../game/finale.js';
 import { INPUT } from '../core/input.js';
 import { introCamera } from './intro.js';
+import { HANDOVER } from '../game/handover.js';
 
 export const CAM = { yaw: Math.PI, pitch: 0.3, dist: 7.6, tx: 0, ty: 1.7, tz: 0, manualT: 0, curDist: 7.6 };
 const _cp = new THREE.Vector3(),
   _ct = new THREE.Vector3();
+// 1 when the camera has a clear line at this angle, less when a wall is in the way
+export const clearView = (x, z, yaw, d = 3.9) =>
+  camCollide(x, 1.3, z, x + Math.sin(yaw) * d, 1.9, z + Math.cos(yaw) * d);
 function camCollide(tx, ty, tz, px, py, pz) {
   const L = Math.hypot(px - tx, py - ty, pz - tz);
   const n = Math.ceil(L / 0.35);
@@ -52,21 +56,26 @@ export function cameraStep(t) {
   const sp = Math.hypot(SANTA.vx, SANTA.vz);
   if (CAM.manualT < 0 && sp > 1.0 && INPUT.y > -0.2)
     CAM.yaw = dampAngle(CAM.yaw, SANTA.heading + Math.PI, 0.9 * clamp(sp / 4, 0.3, 1), clock.dt);
-  CAM.tx = damp(CAM.tx, SANTA.x, 10, clock.dt);
-  CAM.tz = damp(CAM.tz, SANTA.z, 10, clock.dt);
-  CAM.ty = damp(CAM.ty, SANTA.y + 1.75, 8, clock.dt);
-  const d = CAM.dist;
-  const cp = Math.cos(CAM.pitch);
-  let px = CAM.tx + Math.sin(CAM.yaw) * cp * d,
-    py = CAM.ty + Math.sin(CAM.pitch) * d,
-    pz = CAM.tz + Math.cos(CAM.yaw) * cp * d;
+  // swing round to the side and closer while a gift is handed over, then back to where the player had it
+  const V = HANDOVER.view,
+    side = smoothstep(0, 1, V.k),
+    yaw = CAM.yaw + wrapAngle(V.yaw - CAM.yaw) * side,
+    pitch = lerp(CAM.pitch, 0.13, side);
+  CAM.tx = damp(CAM.tx, lerp(SANTA.x, V.x, side), 10, clock.dt);
+  CAM.tz = damp(CAM.tz, lerp(SANTA.z, V.z, side), 10, clock.dt);
+  CAM.ty = damp(CAM.ty, lerp(SANTA.y + 1.75, V.y, side), 8, clock.dt);
+  const d = lerp(CAM.dist, V.d, side);
+  const cp = Math.cos(pitch);
+  let px = CAM.tx + Math.sin(yaw) * cp * d,
+    py = CAM.ty + Math.sin(pitch) * d,
+    pz = CAM.tz + Math.cos(yaw) * cp * d;
   const k = camCollide(CAM.tx, CAM.ty, CAM.tz, px, py, pz);
   CAM.curDist = damp(CAM.curDist, d * k, k < CAM.curDist / d ? 20 : 3, clock.dt);
   const dd = CAM.curDist;
   const lift = clamp((d - dd) / d, 0, 1) * 1.6;
-  px = CAM.tx + Math.sin(CAM.yaw) * cp * dd;
-  py = Math.max(0.5, CAM.ty + Math.sin(CAM.pitch) * dd + lift);
-  pz = CAM.tz + Math.cos(CAM.yaw) * cp * dd;
+  px = CAM.tx + Math.sin(yaw) * cp * dd;
+  py = Math.max(0.5, CAM.ty + Math.sin(pitch) * dd + lift);
+  pz = CAM.tz + Math.cos(yaw) * cp * dd;
   camera.position.set(px, py, pz);
   camera.lookAt(CAM.tx, CAM.ty + 0.25, CAM.tz);
 }

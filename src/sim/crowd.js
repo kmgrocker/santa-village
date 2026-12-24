@@ -254,7 +254,9 @@ export function crowdStep(t) {
       dvz = 0;
     if (p.script) p.script(p, t);
     // --- brains ---
-    if (p.mode === 'path') {
+    if (p.receiving) {
+      if (p.pose !== 'sit') p.faceTo = [S.x, S.z];
+    } else if (p.mode === 'path') {
       if (p.path) {
         const pt = p.path[Math.min(p.pi, p.path.length - 1)];
         const last = p.pi >= p.path.length - 1;
@@ -375,7 +377,7 @@ export function crowdStep(t) {
     const sdx = S.x - p.x,
       sdz = S.z - p.z,
       sd = Math.hypot(sdx, sdz);
-    if (sd < 2.0 && p.mode !== 'skate' && p.pose !== 'sit' && !p.fixed) {
+    if (sd < 2.0 && p.mode !== 'skate' && p.pose !== 'sit' && !p.fixed && !p.receiving) {
       const k = ((2.0 - sd) / 2.0) * 2.6;
       dvx -= (sdx / (sd || 1)) * k;
       dvz -= (sdz / (sd || 1)) * k;
@@ -383,7 +385,7 @@ export function crowdStep(t) {
     if (sd < 9) {
       const ang = wrapAngle(Math.atan2(sdx, sdz) - p.heading);
       p.lookYaw = Math.abs(ang) < 2.0 ? clamp(ang, -1.15, 1.15) : null;
-      if (sd < 6 && p.greetCD < 0 && GAME.mode === 'play') {
+      if (sd < 6 && p.greetCD < 0 && !p.receiving && GAME.mode === 'play') {
         p.greetCD = rnd(14, 30);
         if (rng() < 0.45) {
           p.react = p.kind === 'kid' ? 'cheer' : 'wave';
@@ -396,7 +398,7 @@ export function crowdStep(t) {
       }
     } else p.lookYaw = null;
     // --- separation ---
-    if (p.mode !== 'skate' && p.pose !== 'sit' && p.mode !== 'fixed') {
+    if (p.mode !== 'skate' && p.pose !== 'sit' && p.mode !== 'fixed' && !p.receiving) {
       const nb = neighbours(p.x, p.z, _nb);
       for (const q of nb) {
         if (q === p || q.pose === 'sit') continue;
@@ -448,7 +450,9 @@ export function crowdStep(t) {
   PRIG.flush();
 }
 
+const _santaFace = { x: 0, y: 0, z: 0 };
 export function dogStep(t) {
+  Object.assign(_santaFace, { x: SANTA.x, y: SANTA.y + 1.6, z: SANTA.z });
   for (const d of DOGS) {
     let tx = d.x,
       tz = d.z,
@@ -467,7 +471,7 @@ export function dogStep(t) {
         d.x = tx;
         d.z = tz;
       }
-    } else {
+    } else if (!d.held) {
       d.wander -= clock.dt;
       if (d.wander <= 0 || !d.target) {
         d.wander = rnd(3, 8);
@@ -479,6 +483,12 @@ export function dogStep(t) {
     }
     const sd = Math.hypot(SANTA.x - d.x, SANTA.z - d.z);
     d.happy = sd < 4;
+    if (d.held) {
+      // he comes to Santa if there is still a gap
+      [tx, tz] = [SANTA.x, SANTA.z];
+      spd = sd > 1.3 ? 1.2 : 0;
+    }
+    d.lookAt = d.held || (sd < 3.5 ? _santaFace : null);
     const dx = tx - d.x,
       dz = tz - d.z,
       dd = Math.hypot(dx, dz) || 1;

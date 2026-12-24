@@ -13,6 +13,7 @@ import { autoWalkDir, stopAutoWalk } from './autoWalk.js';
 import { AUDIO } from '../audio/audio.js';
 import { INPUT, readInput } from '../core/input.js';
 import { CAM } from '../ui/camera.js';
+import { handoverLocked, handoverWalk } from './handover.js';
 
 const FOOT = { n: 220, i: 0 };
 export function buildFootprints() {
@@ -56,7 +57,7 @@ export function santaStep() {
     cfz = -Math.cos(CAM.yaw),
     rx = -cfz,
     rz = cfx;
-  const busy = S.act === 'give' || S.act === 'pick' || S.act === 'ho';
+  const busy = S.act === 'pick' || S.act === 'ho';
   const maxSp = busy ? 0.6 : INPUT.run ? 5.6 : 3.2;
   let dvx = (cfx * INPUT.y + rx * INPUT.x) * maxSp,
     dvz = (cfz * INPUT.y + rz * INPUT.x) * maxSp;
@@ -67,9 +68,13 @@ export function santaStep() {
     dvx = auto[0] * v;
     dvz = auto[1] * v;
   }
+  // while a gift changes hands Santa stands still; afterwards the player may walk off at any time
+  const led = handoverWalk();
+  S.wantsToGo = !handoverLocked() && Math.hypot(INPUT.x, INPUT.y) > 0.2;
+  if (led) [dvx, dvz] = led;
   const onIce = Math.hypot(S.x - RINK.x, S.z - RINK.z) < RINK.r - 0.2;
   S.ice = onIce;
-  const k = onIce ? (Math.hypot(dvx, dvz) > 0.1 ? 1.6 : 0.5) : 11;
+  const k = onIce && !led ? (Math.hypot(dvx, dvz) > 0.1 ? 1.6 : 0.5) : 11;
   S.vx = damp(S.vx, dvx, k, clock.dt);
   S.vz = damp(S.vz, dvz, k, clock.dt);
   S.x += S.vx * clock.dt;
@@ -89,7 +94,8 @@ export function santaStep() {
   resolveAgent(S, 0.42, 'santa');
   S.y = groundY(S.x, S.z);
   const sp = Math.hypot(S.vx, S.vz);
-  if (Math.hypot(dvx, dvz) > 0.2) S.heading = dampAngle(S.heading, Math.atan2(dvx, dvz), onIce ? 3 : 10, clock.dt);
+  if (led) S.heading = dampAngle(S.heading, led[2], 9, clock.dt);
+  else if (Math.hypot(dvx, dvz) > 0.2) S.heading = dampAngle(S.heading, Math.atan2(dvx, dvz), onIce ? 3 : 10, clock.dt);
   // footsteps
   if (sp > 0.6 && !onIce) {
     const ph = Math.floor(S.phase / Math.PI);

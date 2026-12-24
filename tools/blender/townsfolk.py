@@ -99,7 +99,7 @@ def coat(sections, folds, name, belt_y, pocket_y, button_y):
     parts[key] = make(key, b)
 
 
-coat([(0.555, 0.262, 0.222), (0.62, 0.258, 0.217), (0.78, 0.236, 0.194), (0.93, 0.212, 0.17), (1.0, 0.208, 0.166), (1.1, 0.219, 0.17), (1.22, 0.234, 0.17), (1.3, 0.236, 0.158), (1.345, 0.221, 0.14), (1.385, 0.168, 0.114), (1.42, 0.095, 0.09)],
+coat([(0.555, 0.262, 0.222), (0.62, 0.258, 0.217), (0.78, 0.236, 0.194), (0.93, 0.212, 0.17), (1.0, 0.208, 0.166), (1.1, 0.219, 0.17), (1.22, 0.234, 0.17), (1.3, 0.238, 0.158), (1.352, 0.224, 0.142), (1.392, 0.176, 0.118), (1.425, 0.1, 0.092)],
      0.035, 'coat', 0.965, 0.83, (1.25, 1.15, 1.05, 0.87, 0.76))
 coat([(0.27, 0.33, 0.325), (0.36, 0.318, 0.31), (0.55, 0.283, 0.268), (0.75, 0.24, 0.215), (0.92, 0.196, 0.164), (0.99, 0.183, 0.15), (1.07, 0.194, 0.158), (1.19, 0.213, 0.17), (1.28, 0.22, 0.156), (1.335, 0.21, 0.138), (1.38, 0.16, 0.11), (1.42, 0.088, 0.086)],
      0.07, 'coatLong', 0.985, 0.8, (1.27, 1.18, 1.09, 0.88, 0.76, 0.64))
@@ -152,7 +152,7 @@ g.merge(hoop(0.074, 0.007, 14, 5, (0, -0.345, 0.004), 1.12, 1, DARK))
 parts['boot'] = make('boot', g, SHIN)
 
 # ------------------------------------------------------------------ arms and mittens
-g = loft([(ELBOW - 0.04, 0.04, 0.042), (ELBOW - 0.015, 0.056, 0.058), (ELBOW + 0.05, 0.063, 0.066), (-0.12, 0.069, 0.073), (-0.05, 0.073, 0.078), (-0.01, 0.07, 0.077, -0.004, 0), (0.025, 0.055, 0.062, -0.012, 0), (0.042, 0.022, 0.028, -0.02, 0)], 12, 2.1, W)
+g = loft([(ELBOW - 0.04, 0.04, 0.042), (ELBOW - 0.015, 0.056, 0.058), (ELBOW + 0.05, 0.063, 0.066), (-0.12, 0.069, 0.073), (-0.05, 0.073, 0.078), (-0.01, 0.075, 0.08, -0.004, 0), (0.028, 0.068, 0.074, -0.014, 0), (0.05, 0.046, 0.054, -0.028, 0), (0.06, 0.018, 0.022, -0.04, 0)], 14, 2.1, W)
 parts['upperArm'] = make('upperArm', g, SHOULDER)
 FORE = (SHOULDER[0], SHOULDER[1] + ELBOW, 0)
 g = loft([(-0.235, 0.05, 0.054), (-0.24, 0.063, 0.067), (-0.215, 0.067, 0.071), (-0.17, 0.066, 0.07), (-0.165, 0.058, 0.062), (-0.08, 0.06, 0.064), (0.0, 0.059, 0.063), (0.035, 0.045, 0.047)], 12, 2.1, lambda p: (0.7, 0.7, 0.7) if p.y < -0.166 else W)
@@ -180,13 +180,19 @@ def skull(p):
     return q + HC
 
 
-g = ball(1, 24, 16, W)
+def skin(p):
+    """warm cheeks painted into the skin; the game multiplies this by each person's own tone"""
+    k = 0.85 * math.exp(-((abs(p.x) - 0.54) ** 2 + (p.y + 0.26) ** 2) / 0.04) if p.z > 0 else 0
+    return (1, 1 - 0.3 * k, 1 - 0.32 * k)
+
+
+g = ball(1, 36, 24, skin)
 g.warp(skull)
 for s in (1, -1):  # ears
     g.merge(ball(0.034, 9, 7, (0.95, 0.86, 0.84), (0.42, 1, 0.72), (s * 0.158, HC.y - 0.005, HC.z - 0.006)))
     g.merge(ball(0.018, 7, 5, (0.72, 0.58, 0.55), (0.4, 1, 0.7), (s * 0.168, HC.y - 0.004, HC.z + 0.004)))
 g.merge(loft([(-0.04, 0.062, 0.062), (0.05, 0.056, 0.056)], 12, 2, (0.85, 0.85, 0.85), False, False))
-parts['head'] = make('head', g, NECK, 80)
+HEAD = g
 
 
 def on_face(x, y, out=0.0):
@@ -209,20 +215,28 @@ for s in (1, -1):
     g.merge(tube(lid, [0.0018, 0.0036, 0.0045, 0.005, 0.0045, 0.0036, 0.0018], 5, ink))
     brow = [on_face(s * lerp(0.16, 0.52, i / 5), 0.42 + 0.09 * math.sin(i / 5 * 2.6), 0.004) for i in range(6)]
     g.merge(tube(brow, [0.004, 0.0072, 0.0082, 0.0078, 0.006, 0.003], 6, hexc('#4a3322'), flat=0.75))
-    # rosy cheeks: thin discs that follow the head
-    c0 = (0.52, -0.24)
-    v = [on_face(s * c0[0], c0[1], 0.0022)]
-    for rr in (0.1, 0.19):
-        v += [on_face(s * (c0[0] + math.sin(i / 12 * TAU) * rr), c0[1] + math.cos(i / 12 * TAU) * rr * 0.8, 0.0018 if rr < 0.15 else -0.001) for i in range(12)]
-    f = [(0, 1 + i, 1 + (i + 1) % 12) for i in range(12)] + [(1 + i, 13 + i, 13 + (i + 1) % 12, 1 + (i + 1) % 12) for i in range(12)]
-    g.merge(Geo().add(v, f, hexc('#f39a90')))
-n0 = on_face(0, -0.1)
-g.merge(ball(0.027, 12, 8, hexc('#f0a898'), (1.05, 0.92, 0.95), (0, n0.y, n0.z + 0.012)))
+n0 = on_face(0, -0.08)
+rosy = (1, 0.8, 0.76)
+HEAD.merge(ball(0.022, 16, 11, rosy, (1.0, 0.88, 0.8), (0, n0.y - 0.004, n0.z + 0.008)))
+parts['head'] = make('head', HEAD, NECK, 80)
 smile = [on_face(lerp(-0.26, 0.26, i / 8), -0.42 - 0.085 * math.sin(i / 8 * math.pi), 0.0015) for i in range(9)]
 g.merge(tube(smile, [0.0025, 0.005, 0.0062, 0.007, 0.0072, 0.007, 0.0062, 0.005, 0.0025], 6, hexc('#8a2f2c')))
 lip = [on_face(lerp(-0.13, 0.13, i / 4), -0.565, 0.0005) for i in range(5)]
 g.merge(tube(lip, [0.002, 0.005, 0.0062, 0.005, 0.002], 5, hexc('#e08878')))
 parts['face'] = make('face', g, NECK, 80)
+# eyelids, shown for a blink; tinted with the skin
+g = Geo()
+for s in (1, -1):
+    e = on_face(s * 0.33, 0.1)
+    g.merge(ball(0.031, 12, 8, (0.93, 0.88, 0.86), (0.95, 1.16, 0.66), (e.x, e.y, e.z + 0.002)))
+    lash = [(e.x + math.sin(a) * 0.027, e.y - 0.006 - math.cos(a) * 0.012, e.z + 0.0215 - abs(a) * 0.0055) for a in [lerp(-1.2, 1.2, i / 6) for i in range(7)]]
+    g.merge(tube(lash, 0.0026, 5, (0.16, 0.12, 0.1)))
+parts['lids'] = make('lids', g, NECK, 80)
+# open mouth, scaled by how loud the voice is
+m0 = on_face(0, -0.47)
+g = ball(0.024, 14, 9, hexc('#3a0f12'), (1.15, 0.8, 0.42), (0, m0.y, m0.z + 0.001))
+g.merge(ball(0.015, 10, 7, hexc('#c4545a'), (1.15, 0.5, 0.5), (0, m0.y - 0.009, m0.z + 0.006)))
+parts['mouth'] = make('mouth', g, NECK, 80)
 
 
 # ------------------------------------------------------------------ hair
@@ -318,12 +332,12 @@ parts['cane'] = make('cane', g, FORE)
 alt = {'coat': 'coatLong', 'buttons': 'buttonsLong', 'hair': 'hairLong', 'beanie': 'felt'}
 alt.update({v: k for k, v in alt.items()})
 order = list(parts)
-head_kit = {'head', 'face', 'hair', 'hairLong', 'beanie', 'bobble', 'felt'}
+head_kit = {'head', 'face', 'lids', 'mouth', 'hair', 'hairLong', 'beanie', 'bobble', 'felt'}
 
 
 def visible(ob):
     n = ob.name
-    out = set(parts) - {alt.get(n)} - {'cane', 'face'}
+    out = set(parts) - {alt.get(n)} - {'cane', 'face', 'lids', 'mouth'}
     if n in ('head', 'face', 'hair', 'hairLong'):
         out -= {'beanie', 'bobble', 'felt'}
     if n in ('head', 'face'):
@@ -346,7 +360,7 @@ def visible(ob):
     return [parts[k] for k in out if k != n]
 
 
-bake_ao([parts[k] for k in order if k not in ('face', 'cane', 'buttons', 'buttonsLong')], visible)
+bake_ao([parts[k] for k in order if k not in ('face', 'lids', 'mouth', 'cane', 'buttons', 'buttonsLong')], visible)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 export(os.path.abspath(OUT), [parts[k] for k in order])
 print('TRIS', {k: tris(parts[k]) for k in order})

@@ -7,6 +7,7 @@ import { DEER } from '../characters/reindeer.js';
 import { SANTA } from '../characters/santa.js';
 import { GAME, GIFTS, NAMED, NIGHT } from './state.js';
 import { AUDIO } from '../audio/audio.js';
+import { giveToKeep } from './handover.js';
 
 const SAVE_KEY = 'starlight-square-night';
 export function progressObj(done = false) {
@@ -91,10 +92,11 @@ function afterDeliveryQuiet(g) {
   if (k === 'pip') {
     const pip = NAMED.pip.dog;
     pip.collar = true;
+    NAMED.pip.role = 'Terrier, very good boy';
     DRIG.color('collar', pip.i, 0, C('#b3152c'));
     pip.owner = NAMED.otto.person;
     pip.offset = { x: 0.9, z: 0.45 };
-  }
+  } else giveToKeep(g.owner, g, { wait: 0 });
   if (k === 'wren') AUDIO.setCarolFull(true);
   if (k === 'jun') AUDIO.setViolinFixed(true);
   const both = GIFTS.filter((x) => x.ownerKey === 'tomas' || x.ownerKey === 'lena');

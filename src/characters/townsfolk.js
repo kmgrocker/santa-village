@@ -5,7 +5,9 @@ import { C, TAU, clamp, clock, damp, lerp, pick, rnd, rng } from '../core/helper
 import { std, withRim } from '../core/renderer.js';
 import { modelParts } from '../core/models.js';
 import { T } from '../world/layout.js';
-import { Rig, S0, _mB, _mL, _mT, composeTo, paint } from './rig.js';
+import { Rig, S0, _mB, _mL, _mT, _pp, _qq, _ss, composeTo, paint } from './rig.js';
+import { solveArm } from './reach.js';
+import { voiceLevel } from '../audio/voice.js';
 
 const HIP_Y = 0.86,
   HIP_X = 0.095,
@@ -98,6 +100,19 @@ function personGeos() {
     paint(new THREE.BoxGeometry(0.044, 0.01, 0.012).rotateZ(0.12).translate(hx - 0.047, hy + 0.053, hz + 0.124), brow),
     paint(new THREE.BoxGeometry(0.044, 0.01, 0.012).rotateZ(-0.12).translate(hx + 0.047, hy + 0.053, hz + 0.124), brow),
   ]);
+  G.lids = mergeGeometries(
+    [-1, 1].map((s) =>
+      S0(0.021, 10, 8)
+        .scale(1, 1, 0.8)
+        .translate(hx + s * 0.046, hy + 0.018, hz + 0.119),
+    ),
+  );
+  G.mouth = paint(
+    S0(0.024, 12, 8)
+      .scale(1.1, 0.8, 0.5)
+      .translate(hx, hy - 0.058, hz + 0.124),
+    '#3a0f12',
+  );
   const top = new THREE.SphereGeometry(0.143, 18, 10, 0, TAU, 0, 1.15).translate(hx, hy + 0.008, hz - 0.006);
   G.hair = mergeGeometries([
     top,
@@ -140,6 +155,7 @@ function personGeos() {
   return G;
 }
 
+const MOUTH = new THREE.Vector3(); // where the open mouth sits on the head
 export const PEOPLE = [];
 export let PRIG;
 let PMAT;
@@ -216,6 +232,10 @@ export function buildPeopleRig(n) {
   PRIG.part('mitten', G.mitten, PMAT.cloth, 2, false);
   PRIG.part('head', G.head, PMAT.skin);
   PRIG.part('face', G.face, PMAT.face, 1, false);
+  PRIG.part('lids', G.lids, PMAT.skin, 1, false);
+  PRIG.part('mouth', G.mouth, PMAT.face, 1, false);
+  G.mouth.computeBoundingBox();
+  G.mouth.boundingBox.getCenter(MOUTH);
   PRIG.part('hair', G.hair, PMAT.hair, 1, false);
   PRIG.part('hairLong', G.hairLong, PMAT.hair, 1, false);
   PRIG.part('beanie', G.beanie, PMAT.cloth, 1, false);
@@ -287,6 +307,10 @@ export function makePerson(o = {}) {
     lookT: 0,
     lookYaw: 0,
     hidden: false,
+    // hands on something: w is how firmly, L and R are the points in the world
+    reach: { wL: 0, wR: 0, L: new THREE.Vector3(), R: new THREE.Vector3() },
+    grip: null, // called with the body matrix each frame, places the thing and the hands
+    receiving: null, // body language while Santa hands over a gift
   };
   p.longCoat = o.longCoat ?? (p.longHair && kind !== 'kid');
   PEOPLE.push(p);
@@ -322,13 +346,14 @@ export function setPersonColors(p, o = {}) {
     s('mitten', k, c.mitten);
   }
   s('head', 0, c.skin);
+  s('lids', 0, c.skin);
   s('hair', 0, c.hair);
   s('hairLong', 0, c.hair);
   s('beanie', 0, c.knit);
   s('bobble', 0, c.bobble);
   s('felt', 0, c.felt);
   s('cane', 0, '#ffffff');
-  PRIG.color('face', p.i, 0, C('#ffffff').lerp(C(c.skin).multiplyScalar(1.25), 0.55));
+  PRIG.color('face', p.i, 0, C('#ffffff').lerp(C(c.skin).multiplyScalar(1.25), 0.3));
 }
 
 function personPoseTargets(p, t, sp) {
@@ -352,7 +377,7 @@ function personPoseTargets(p, t, sp) {
   R.headRoll = 0;
   R.kneeL = R.kneeR = 0.03;
   R.elbL = R.elbR = -0.18;
-  let pose = p.pose;
+  let pose = p.propDown ? 'idle' : p.pose; // the violin is lowered
   if (sp > 0.12 && (pose === 'idle' || pose === 'walk' || pose === 'lantern')) {
     const stride = p.kind === 'kid' ? 3.3 : 2.55;
     a.phase += ((sp * stride) / Math.max(0.6, s)) * clock.dt;
@@ -494,20 +519,37 @@ function personPoseTargets(p, t, sp) {
     R.legL *= 0.72;
     R.legR *= 0.72;
   }
+  const V = p.receiving;
+  if (V) {
+    R.lean += V.lean;
+    R.roll += Math.sin(t * 2.6) * 0.03 * V.joy;
+    if (pose !== 'sit') R.yOff += Math.abs(Math.sin(t * 8.5)) * 0.1 * V.hop * s;
+  }
+  if (p.stoop) R.lean += p.stoop;
   if (p.lookUp) R.headPitch = -0.5;
   // head looks at Santa when near
   if (p.lookYaw !== null) {
     R.headYaw = p.lookYaw;
   }
+  if (V) {
+    R.headPitch = V.nod;
+    R.headRoll = V.joy * 0.1;
+  }
   return R;
 }
 
-const _mC = new THREE.Matrix4();
+const _mC = new THREE.Matrix4(),
+  _mI = new THREE.Matrix4(),
+  _hand = new THREE.Vector3(),
+  _pole = new THREE.Vector3(),
+  _qr = new THREE.Quaternion(),
+  WRIST = 0.3; // elbow to the middle of the mitten
 export function writePerson(p) {
   const a = p.anim,
     i = p.i,
     s = p.scale;
-  if (p.hidden) {
+  if (p.propMesh) p.propMesh.visible = !p.hidden && !p.unseen;
+  if (p.hidden || p.unseen) {
     for (const n in PRIG.parts) {
       const per = PRIG.parts[n].per;
       for (let k = 0; k < per; k++) PRIG.hide(n, i, k);
@@ -522,6 +564,9 @@ export function writePerson(p) {
   PRIG.hide(long ? 'coat' : 'coatLong', i);
   PRIG.hide(long ? 'buttons' : 'buttonsLong', i);
   PRIG.set('scarf', i, 0, _mB);
+  if (p.grip) p.grip(_mB, p);
+  const reaching = p.reach.wL > 0 || p.reach.wR > 0;
+  if (reaching) _mI.copy(_mB).invert();
   for (let k = 0; k < 2; k++) {
     const sd = k ? -1 : 1;
     composeTo(_mL, sd * HIP_X, HIP_Y, 0, k ? a.legR : a.legL, 0, k ? a.legRz : a.legLz, 'ZXY');
@@ -531,9 +576,19 @@ export function writePerson(p) {
     PRIG.set('shin', i, k, _mT);
     PRIG.set('boot', i, k, _mT);
     composeTo(_mL, sd * SH_X, SH_Y, 0, k ? a.armR : a.armL, 0, k ? a.armRz : a.armLz, 'ZXY');
+    let bend = k ? a.elbR : a.elbL;
+    const w = reaching ? (k ? p.reach.wR : p.reach.wL) : 0;
+    if (w > 0) {
+      _hand.copy(k ? p.reach.R : p.reach.L).applyMatrix4(_mI);
+      _hand.x -= sd * SH_X;
+      _hand.y -= SH_Y;
+      const e = solveArm(_qr, _hand, -ELBOW, WRIST, _pole.set(sd * 0.7, -0.8, -0.3));
+      _mL.compose(_pp.set(sd * SH_X, SH_Y, 0), _qq.slerp(_qr, w), _ss.set(1, 1, 1));
+      bend = lerp(bend, e, w);
+    }
     _mT.multiplyMatrices(_mB, _mL);
     PRIG.set('upperArm', i, k, _mT);
-    _mT.multiply(composeTo(_mL, 0, ELBOW, 0, k ? a.elbR : a.elbL, 0, 0, 'XYZ'));
+    _mT.multiply(composeTo(_mL, 0, ELBOW, 0, bend, 0, 0, 'XYZ'));
     PRIG.set('foreArm', i, k, _mT);
     PRIG.set('mitten', i, k, _mT);
     if (k === 1) {
@@ -551,6 +606,15 @@ export function writePerson(p) {
   _mT.multiplyMatrices(_mB, _mL);
   PRIG.set('head', i, 0, _mT);
   PRIG.set('face', i, 0, _mT);
+  // everyone blinks in their own rhythm
+  if ((clock.time + i * 1.37) % (3.1 + (i % 5) * 0.6) < 0.12) PRIG.set('lids', i, 0, _mT);
+  else PRIG.hide('lids', i);
+  const loud = voiceLevel(p);
+  if (loud > 0.08) {
+    composeTo(_mL, MOUTH.x, MOUTH.y, MOUTH.z, 0, 0, 0, 'XYZ', 0.75 + loud * 0.2, 0.25 + loud * 0.9, 1);
+    _mC.multiplyMatrices(_mT, _mL).multiply(_mL.makeTranslation(-MOUTH.x, -MOUTH.y, -MOUTH.z));
+    PRIG.set('mouth', i, 0, _mC);
+  } else PRIG.hide('mouth', i);
   if (p.hat === 1) {
     PRIG.set('beanie', i, 0, _mT);
     PRIG.set('bobble', i, 0, _mT);
@@ -574,7 +638,7 @@ export function writePerson(p) {
   if (p.propMesh && p.prop === 'violin') {
     composeTo(_mL, 0, 0, 0, a.lean, p.heading, a.roll, 'YXZ', s);
     _mL.setPosition(p.x, p.y + a.yOff + a.bob, p.z);
-    p.propMesh.matrix.multiplyMatrices(_mL, p.propOffset);
+    p.propMesh.matrix.multiplyMatrices(_mL, p.propDown || p.propOffset);
   }
 }
 
