@@ -190,7 +190,7 @@ async function boot() {
     }
     $('#bFull').onclick = () => begin('full');
     $('#bShort').onclick = () => begin('short');
-    $('#bSound').onclick = toggleSound;
+    $('#bSound').onclick = $('#bSound2').onclick = toggleSound;
     $('#bHide').onclick = toggleHud;
     $('#bHelp').onclick = toggleHelp;
     $('#bHelpClose').onclick = toggleHelp;

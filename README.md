@@ -36,7 +36,7 @@ Progress is saved in your browser. Choose **Continue** on the title screen to pi
 | Ho-Ho-Ho: reveal nearby gifts and owners      | Q                  | Ho-Ho                     | Y                      |
 | Throw a snowball                              | F or click         | Throw                     | X or right trigger     |
 | Jump                                          | Space              | Jump                      | B                      |
-| Hide the HUD, mute, help                      | H, M, ?            | Sound and help buttons    |                        |
+| Hide the HUD, mute, help                      | H, M, ?            | Eye and help buttons      |                        |
 
 **Stuck?** Press Q to reveal what is near, or G to be walked to someone whose gift you carry.
 

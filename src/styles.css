@@ -312,6 +312,32 @@ kbd {
   opacity: 0;
 }
 
+/* the eye button: everything goes but the joystick and the button itself */
+body.bare #labels,
+body.bare .tbtn,
+body.bare #hud > :not(#deer),
+body.bare #deer > .panel,
+body.bare .tools > :not(#bHide) {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+
+/* with a keyboard H brings it back, so photos stay clean */
+body.bare:not(.touch) #bHide {
+  opacity: 0;
+}
+
+#eyeslash {
+  display: none;
+}
+
+body.bare #eyeslash {
+  display: inline;
+}
+
 #hud.cine #fir,
 #hud.cine #deer,
 #hud.cine #mapwrap,
@@ -440,6 +466,12 @@ kbd {
   font-variant-numeric: tabular-nums;
   color: #fff3d6;
   margin-top: 5px;
+}
+
+/* phones only: the small reindeer pill has a picture instead of words, and sound is in the help card */
+#deer .panel svg,
+#bSound2 {
+  display: none;
 }
 
 .tools {
@@ -921,12 +953,13 @@ kbd {
   bottom: calc(34px + env(safe-area-inset-bottom, 0px));
 }
 
-#tJump {
+/* Guide comes and goes with the gifts, so it has the far corner */
+#tWalk {
   right: calc(96px + env(safe-area-inset-right, 0px));
   bottom: calc(110px + env(safe-area-inset-bottom, 0px));
 }
 
-#tWalk {
+#tJump {
   right: calc(20px + env(safe-area-inset-right, 0px));
   bottom: calc(22px + env(safe-area-inset-bottom, 0px));
 }
@@ -1117,10 +1150,6 @@ body.touch .keylist.fortouch {
     height: 34px;
   }
 
-  #bHide {
-    display: none;
-  }
-
   #toast {
     top: calc(240px + env(safe-area-inset-top, 0px));
   }
@@ -1247,6 +1276,163 @@ body.touch #title .touchkeys {
 
   body.touch #prompt {
     bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* any phone: one thin row on top, small buttons, one gift tag at a time */
+@media (max-width: 640px), (max-height: 500px) {
+  body.touch #fir,
+  body.touch #clockhud,
+  body.touch #deer {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+  }
+
+  body.touch #fir,
+  body.touch #clockhud,
+  body.touch #deer .panel {
+    box-sizing: border-box;
+    height: 34px;
+    padding: 0 12px 0 8px;
+    gap: 6px;
+    border-radius: 999px;
+    background: rgba(9, 17, 38, 0.6);
+    box-shadow: none;
+  }
+
+  body.touch #fir .eyebrow,
+  body.touch #fir small + small,
+  body.touch #deer .eyebrow,
+  body.touch #deer .bells,
+  body.touch #clockhud .s,
+  body.touch #sack .lbl > :not(#carrot),
+  body.touch #bSound {
+    display: none;
+  }
+
+  body.touch #fir svg {
+    width: 16px;
+    height: 23px;
+  }
+
+  body.touch #clockhud svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  body.touch #deer .panel svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  body.touch #deer .panel svg circle {
+    fill: #ff5a5a;
+    stroke: none;
+  }
+
+  body.touch #fir .n,
+  body.touch #clockhud .t,
+  body.touch #deer .n {
+    margin: 0;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+
+  body.touch #mapwrap {
+    top: calc(54px + env(safe-area-inset-top, 0px));
+    width: 88px;
+    height: 88px;
+  }
+
+  body.touch .iconbtn {
+    width: 40px;
+    height: 40px;
+    background: rgba(9, 17, 38, 0.5);
+  }
+
+  body.touch #toast {
+    top: calc(152px + env(safe-area-inset-top, 0px));
+  }
+
+  body.touch .nametag i {
+    display: none;
+  }
+
+  body.touch .tbtn {
+    width: 56px;
+    height: 56px;
+    font-size: 11px;
+    border-width: 1px;
+    background: rgba(9, 17, 38, 0.42);
+  }
+
+  body.touch #tHo,
+  body.touch #tWalk {
+    right: calc(84px + env(safe-area-inset-right, 0px));
+  }
+
+  body.touch #tHo,
+  body.touch #tJump {
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.touch #tThrow,
+  body.touch #tWalk {
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.touch #sack {
+    padding: 5px;
+    gap: 5px;
+    border-radius: 13px;
+    background: rgba(9, 17, 38, 0.5);
+    box-shadow: none;
+  }
+
+  body.touch #sack .slot {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  body.touch #sack .slot svg {
+    width: 23px;
+    height: 23px;
+  }
+
+  body.touch #tags.latest .tag:not(:last-child) {
+    display: none;
+  }
+
+  /* the gold prompt sits right above the sack: lift the tags over it */
+  body.touch #hud:has(#prompt.on) #tags {
+    margin-bottom: 62px;
+  }
+
+  body.touch #bSound2 {
+    display: block;
+  }
+}
+
+@media (max-height: 500px) {
+  body.touch #toast {
+    top: calc(48px + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (max-width: 640px) {
+  body.touch #sackwrap {
+    bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+    right: calc(20px + env(safe-area-inset-right, 0px));
+  }
+
+  body.touch #prompt {
+    bottom: calc(216px + env(safe-area-inset-bottom, 0px));
   }
 }
 

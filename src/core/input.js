@@ -8,7 +8,6 @@ import { jump } from '../game/movement.js';
 import { toggleAutoWalk } from '../game/autoWalk.js';
 import { doInteract, findInteraction, hoHoHo } from '../game/interactions.js';
 import { AUDIO } from '../audio/audio.js';
-import { UI } from '../ui/hud.js';
 import { CAM } from '../ui/camera.js';
 import { skipIntro } from '../ui/intro.js';
 
@@ -36,15 +35,16 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => KEYS.delete(e.code));
 addEventListener('blur', () => KEYS.clear());
+// hides everything but the joystick and the button that brings it all back
 export function toggleHud() {
-  UI.hidden = !UI.hidden;
-  $('#hud').classList.toggle('off', UI.hidden);
-  $('#labels').style.opacity = UI.hidden ? 0 : 1;
+  const bare = document.body.classList.toggle('bare');
+  $('#bHide').setAttribute('aria-label', bare ? 'Show the HUD' : 'Hide the HUD');
 }
 export function toggleSound() {
   AUDIO.setMuted(!AUDIO.isMuted());
   $('#sndwave').style.opacity = AUDIO.isMuted() ? 0.15 : 1;
   $('#bSound').setAttribute('aria-label', AUDIO.isMuted() ? 'Unmute sound' : 'Mute sound');
+  $('#bSound2').textContent = `Sound: ${AUDIO.isMuted() ? 'off' : 'on'}`;
 }
 export function toggleHelp() {
   const h = $('#help');
@@ -156,7 +156,11 @@ export function setupTouch() {
     throwSnowball();
   });
 }
-$('#sack').addEventListener('click', () => document.body.classList.toggle('showtags'));
+$('#sack').addEventListener('click', () => {
+  clearTimeout(GAME.tagT);
+  $('#tags').classList.remove('latest');
+  document.body.classList.toggle('showtags');
+});
 $('#tags').addEventListener('click', () => toggleAutoWalk());
 $('#prompt').addEventListener('click', () => {
   if (GAME.mode === 'play' || GAME.mode === 'free') doInteract(findInteraction());

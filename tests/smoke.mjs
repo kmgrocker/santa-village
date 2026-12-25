@@ -8,6 +8,7 @@
 //   jump     stairs, and Space over and onto low things, but not over the canal wall
 //   snow     snowballs stop at walls and fly where nothing is in the way; imps steal, hide and give back
 //   crowd    random events do not depend on the frame rate; nobody jumps on or off a bench
+//   touch    on a phone, the eye button leaves only the joystick, which still walks, and brings the rest back
 //   quality  the crowd culling leaves nobody out, and the resolution settles instead of flapping
 //   handover hands really touch the gift, for every kind of person (handover2: the other half)
 //
@@ -38,7 +39,11 @@ async function part(name, run) {
     headless: !args.includes('--headed'),
     args: ['--use-angle=metal', '--enable-gpu', '--mute-audio', '--autoplay-policy=no-user-gesture-required'],
   });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage(
+    name === 'touch'
+      ? { viewport: { width: 375, height: 640 }, hasTouch: true, isMobile: true }
+      : { viewport: { width: 1280, height: 800 } },
+  );
   // a controller somebody is using on this computer would steer Santa in here too
   await page.addInitScript(() => (navigator.getGamepads = () => []));
   const errors = [];
@@ -578,6 +583,58 @@ const PARTS = {
     if (rates.some((r) => Math.abs(r - 2) > 0.15)) throw new Error('chances depend on the frame rate');
     if (sat.sat < 6 || sat.up < 6) throw new Error('somebody did not sit down or get up');
     if (sat.fastest > 3 || sat.drop > 2) throw new Error('somebody jumped on or off a bench');
+  },
+  async touch(h) {
+    await h.open();
+    await h.begin('#bFull');
+    // what can be seen: not hidden, and not faded out by itself or by anything around it
+    const seen = () =>
+      h.page.evaluate(() =>
+        [
+          '#joy',
+          '#bHide',
+          '#bHelp',
+          '#fir',
+          '#clockhud',
+          '#deer .panel',
+          '#mapwrap',
+          '#sack',
+          '#tJump',
+          '#tHo',
+          '#tThrow',
+          '#labels',
+        ]
+          .filter((q) => {
+            const el = document.querySelector(q);
+            if (getComputedStyle(el).visibility === 'hidden') return false;
+            for (let e = el; e; e = e.parentElement) if (+getComputedStyle(e).opacity < 0.05) return false;
+            return true;
+          })
+          .join(' '),
+      );
+    const before = await seen();
+    if (before.split(' ').length < 12) throw new Error('missing at the start, only: ' + before);
+    if (await h.page.isVisible('#tWalk')) throw new Error('Guide is shown with an empty sack');
+    await h.page.tap('#bHide');
+    await h.page.waitForTimeout(500);
+    const bare = await seen();
+    if (bare !== '#joy #bHide') throw new Error('still shown after hiding: ' + bare);
+    const at = () => h.page.evaluate(() => [__starlight.SANTA.x, __starlight.SANTA.z]);
+    const a = await at();
+    const box = await h.page.locator('#joy').boundingBox();
+    await h.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await h.page.mouse.down();
+    await h.page.mouse.move(box.x + box.width / 2, box.y + 20);
+    await h.page.waitForTimeout(1500);
+    await h.page.mouse.up();
+    const b = await at(),
+      walked = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (walked < 1) throw new Error(`the joystick does not walk with the HUD hidden (${walked.toFixed(2)} m)`);
+    await h.shot('touch-bare');
+    await h.page.tap('#bHide');
+    await h.page.waitForTimeout(500);
+    if ((await seen()) !== before) throw new Error('not everything came back: ' + (await seen()));
+    h.log(`walked ${walked.toFixed(1)} m with the HUD hidden`);
   },
   async quality(h) {
     await h.open();

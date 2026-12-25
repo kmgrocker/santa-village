@@ -20,9 +20,9 @@ export const UI = {
   tags: new Map(),
   markers: [],
   promptIt: null,
-  hidden: false,
   hintT: 26,
 };
+const TAG_RANGE = IS_TOUCH ? 8 : 15; // metres at which names appear; fewer at once on a small screen
 const _proj = new THREE.Vector3();
 function toScreen(x, y, z) {
   _proj.set(x, y, z).project(camera);
@@ -99,6 +99,7 @@ export function updateSackHUD() {
     s.title = g ? g.item : 'Empty';
   }
   $('#sackN').textContent = `${GAME.sack.length} / 3`;
+  $('#tWalk').hidden = !GAME.sack.length; // nobody to be guided to
   const tags = $('#tags');
   tags.innerHTML = '';
   for (const g of GAME.sack) {
@@ -124,7 +125,7 @@ function clockText(min) {
 export function updateProgressHUD() {
   GAME.minutes = Math.min(60, GAME.delivered * (48 / GAME.totalGifts) + GAME.deerHome * (12 / GAME.totalDeer));
   $('#giftN').textContent = GAME.delivered;
-  $('#giftT').textContent = `of ${GAME.totalGifts} gifts`;
+  $('#giftT').textContent = `of ${GAME.totalGifts}`;
   const h = 40 * (GAME.delivered / GAME.totalGifts);
   const f = $('#firfill');
   f.setAttribute('y', 41 - h);
@@ -189,9 +190,10 @@ function guideStep(on) {
     if (!behind) _gv.applyMatrix4(camera.projectionMatrix);
     let x = behind ? _gv.x : (_gv.x * innerWidth) / 2,
       y = behind ? -_gv.y : (-_gv.y * innerHeight) / 2; // pixels from screen centre
+    const tall = IS_TOUCH && innerHeight > 500; // a phone held upright: stay below the map, above the sack
     const mx = innerWidth / 2 - 90,
-      up = innerHeight / 2 - 120,
-      down = innerHeight / 2 - 170;
+      up = innerHeight / 2 - (tall ? 190 : 120),
+      down = innerHeight / 2 - (tall ? 205 : 170);
     const off = behind || Math.abs(x) > mx || y < -up || y > down;
     let angle = 0;
     if (off) {
@@ -242,12 +244,12 @@ export function uiStep() {
     const el = nameTag(key, n);
     const d = Math.hypot(r.x - SANTA.x, r.z - SANTA.z);
     const hasBubble = UI.bubbles.some((b) => b.sp === r);
-    const p = play && d < 15 && !hasBubble ? toScreen(r.x, headY(r) + 0.18, r.z) : null;
+    const p = play && d < TAG_RANGE && !hasBubble ? toScreen(r.x, headY(r) + 0.18, r.z) : null;
     if (!p) {
       el.style.opacity = 0;
       continue;
     }
-    el.style.opacity = clamp((15 - d) / 4, 0, 1);
+    el.style.opacity = clamp((TAG_RANGE - d) / 4, 0, 1);
     el.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`;
   }
   // bell markers over nearby lost reindeer

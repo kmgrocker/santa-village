@@ -1,5 +1,6 @@
 // Interactions
 import { $, C, clamp, clock, damp, dampAngle, pick, rnd, rng, times, wrapAngle } from '../core/helpers.js';
+import { IS_TOUCH } from '../core/quality.js';
 import { PADDOCK, RINK } from '../world/layout.js';
 import { BULB_MAT } from '../world/instanced.js';
 import { PEOPLE } from '../characters/townsfolk.js';
@@ -83,12 +84,14 @@ export function doInteract(it) {
     fxBurst(g.x, g.y + 0.4, g.z, 40, C('#ffd27a').multiplyScalar(2.5), 2.6, 0.14, 0.9, 1, 1.5);
     GAME.lastProgress = GAME.elapsed;
     updateSackHUD();
+    // a phone has room for one tag: the gift just picked up
+    $('#tags').classList.add('latest');
     document.body.classList.add('showtags');
     clearTimeout(GAME.tagT);
     GAME.tagT = setTimeout(() => document.body.classList.remove('showtags'), 7000);
     if (!GAME.firstPick) {
       GAME.firstPick = true;
-      toast('A lost gift', 'Read its tag below. Find the owner and press E to give it.');
+      toast('A lost gift', `Read its tag below. Find the owner and ${IS_TOUCH ? 'tap' : 'press E'} to give it.`);
     }
   } else if (it.kind === 'give') {
     if (GAME.sack.includes(it.gift)) deliver(it.gift);
