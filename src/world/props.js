@@ -231,7 +231,7 @@ export function buildTreeSurrounds() {
     M.snowSoft,
     new THREE.TorusGeometry(R, 0.05, 5, 120)
       .rotateX(Math.PI / 2)
-      .scale(1, 1, 0.5)
+      .scale(1, 0.5, 1)
       .translate(x, 0.9, z),
   );
   for (let i = 0; i < n; i++) {
@@ -284,7 +284,7 @@ export function buildRink() {
     M.snowSoft,
     new THREE.TorusGeometry(r + 0.25, 0.08, 6, 120)
       .rotateX(Math.PI / 2)
-      .scale(1, 1, 0.45)
+      .scale(1, 0.45, 1)
       .translate(x, 0.62, z),
   );
   for (let i = 0; i < 112; i++) {
