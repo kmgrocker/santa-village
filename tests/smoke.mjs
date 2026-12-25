@@ -209,8 +209,9 @@ async function handovers(h, kinds) {
   if (bad.length) throw new Error(bad.join('; '));
 }
 
-// walk one way from a spot, pressing Space after `jumpAt` ms, and note where Santa went
-async function dash(h, from, yaw, { jumpAt = null, ms = 1200 } = {}) {
+// walk one way from a spot, pressing Space after `jumpAt` ms, and note where Santa went. With `far` he walks
+// until he is that many metres away, however slow the computer is, and gives up after 40 s
+async function dash(h, from, yaw, { jumpAt = null, ms = 1200, far = null } = {}) {
   await h.page.evaluate(
     ([[x, z], yaw]) => {
       const { SANTA: S, CAM } = __starlight;
@@ -231,6 +232,9 @@ async function dash(h, from, yaw, { jumpAt = null, ms = 1200 } = {}) {
     await h.page.waitForTimeout(jumpAt);
     await h.page.keyboard.press('Space');
     await h.page.waitForTimeout(ms - jumpAt);
+  } else if (far !== null) {
+    const away = ([[x, z], far]) => Math.hypot(__starlight.SANTA.x - x, __starlight.SANTA.z - z) > far;
+    await h.until(away, [from, far], 40000).catch(() => {});
   } else await h.page.waitForTimeout(ms);
   await h.page.keyboard.up('KeyW');
   await h.until(() => !__starlight.SANTA.air);
@@ -284,6 +288,18 @@ async function jumping(h) {
   }
   r = await dash(h, [0, 22.6], 0, { jumpAt: 450, ms: 1300 });
   check('he can hop up on the fountain', r, r.top > 0.9 && Math.abs(r.y - 0.62) < 0.02);
+  // over the bridge from both banks. Short frames make short steps, which is how a fast screen could trap him
+  for (const [bank, from, yaw] of [
+    ['south', [0, 50.6], 0],
+    ['north', [0, 35.4], Math.PI],
+  ])
+    for (const hz of [60, 144]) {
+      await h.page.evaluate((hz) => (window.__dtCap = 1 / hz), hz);
+      r = await dash(h, from, yaw, { far: 14.5 });
+      const went = Math.abs(r.z - from[1]);
+      check(`crosses the bridge from the ${bank} bank at ${hz} Hz`, { ...r, went }, went > 14.5 && r.jerk < 0.03);
+    }
+  await h.page.evaluate(() => delete window.__dtCap);
   // straight at the wall, somewhere with nothing else in the way and well clear of the bridge
   const wallX = await h.page.evaluate(() => {
     for (let x = 8; x < 45; x++)

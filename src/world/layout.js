@@ -36,9 +36,11 @@ const _m4 = new THREE.Matrix4(),
   _s = new THREE.Vector3();
 export { _q, _e, _v, _s };
 
+// Every walker keeps its own radius inside one of these, so where two meet they must overlap by more than
+// twice the widest radius. With less there is a strip between them that nobody can step across.
 export const WALK = [
   { x0: -45.4, z0: -33.6, x1: 51.4, z1: 37.7 },
-  { x0: -2.65, z0: 37.0, x1: 2.65, z1: 49.0 },
+  { x0: -2.65, z0: 35.7, x1: 2.65, z1: 50.3 }, // Lantern Bridge, reaching 2 m onto both banks
   { x0: -45.4, z0: 48.3, x1: 51.4, z1: 53.7 },
 ];
 export const TREE = { x: 0, z: -2, H: 22, R: 6.9, baseY: 1.25 };
@@ -57,6 +59,8 @@ export const STAIRS = [
   }, // clock tower
   { x: -22, zb: -32.4, rise: 0.2, treads: [[4.4, -31.2]] }, // chapel
 ];
+// Lantern Bridge: the deck, and the canal wall that crosses it near each end as a low step
+export const BRIDGE = { z: 43, half: 6, deck: 0.235, wallAt: 4.7, wallHalf: 0.3, wallTop: 0.395 };
 export const SLEIGH_SPOT = { x: 6.5, z: -29.2 };
 export const PADDOCK = [
   [11, -30.5],

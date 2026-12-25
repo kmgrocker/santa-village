@@ -1,6 +1,6 @@
 // Navigation: obstacle hash, walk test, nav grid + A*
 import { clamp, lerp, rnd, rng, smoothstep } from '../core/helpers.js';
-import { OBS, RINK, STAIRS, TREE, WALK } from '../world/layout.js';
+import { BRIDGE, OBS, RINK, STAIRS, TREE, WALK } from '../world/layout.js';
 
 const OGRID = new Map();
 const OCELL = 6;
@@ -120,6 +120,14 @@ function stairsY(x, z) {
   }
   return 0;
 }
+// d: distance from the middle of the bridge. Feet rise just before each step, so they never sink into it
+function bridgeY(d) {
+  const B = BRIDGE;
+  return (
+    B.deck * smoothstep(-0.3, 0, B.half - d) +
+    (B.wallTop - B.deck) * smoothstep(-0.3, 0, B.wallHalf - Math.abs(d - B.wallAt))
+  );
+}
 // what holds Santa up at height y: the ground, or a bench or basin he has jumped onto
 export function floorY(x, z, y) {
   let f = groundY(x, z);
@@ -131,11 +139,7 @@ export function floorY(x, z, y) {
   return f;
 }
 export function groundY(x, z) {
-  if (Math.abs(x) < 3.25 && z > 36.9 && z < 49.1) {
-    if (z < 37.6) return smoothstep(36.9, 37.6, z) * 0.235;
-    if (z > 48.4) return (1 - smoothstep(48.4, 49.1, z)) * 0.235;
-    return 0.235;
-  }
+  if (Math.abs(x) < 3.25 && Math.abs(z - BRIDGE.z) < BRIDGE.half + 0.3) return bridgeY(Math.abs(z - BRIDGE.z));
   if (Math.hypot(x - RINK.x, z - RINK.z) < RINK.r) return 0.06;
   return stairsY(x, z);
 }
