@@ -1,5 +1,5 @@
 // ---- Fireworks ----
-import { C, TAU, clock, pick, rnd, rng } from '../core/helpers.js';
+import { C, TAU, clock, pick, rnd, rng, times } from '../core/helpers.js';
 import { IS_TOUCH } from '../core/quality.js';
 import { TREE } from '../world/layout.js';
 import { GAME } from './state.js';
@@ -48,7 +48,8 @@ export function fireworkStep() {
     r.x += r.vx * clock.dt;
     r.y += r.vy * clock.dt;
     r.z += r.vz * clock.dt;
-    fx(r.x, r.y, r.z, rnd(-0.3, 0.3), rnd(-1, 0), rnd(-0.3, 0.3), C('#ffcf8a').multiplyScalar(2), 0.18, 0.6, 0, 1);
+    if (times(60))
+      fx(r.x, r.y, r.z, rnd(-0.3, 0.3), rnd(-1, 0), rnd(-0.3, 0.3), C('#ffcf8a').multiplyScalar(2), 0.18, 0.6, 0, 1);
     if (r.vy < 1.5) {
       const ring = rng() < 0.35;
       const n = IS_TOUCH ? 110 : 190;

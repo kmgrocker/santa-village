@@ -6,6 +6,7 @@ import { DEER } from '../characters/reindeer.js';
 import { GIFTV } from '../characters/giftModels.js';
 import { ZONES, groundY, randomSpotIn, walkable } from '../sim/navigation.js';
 import { GAME, GIFTS, IMPLIST, NAMED, NIGHT } from './state.js';
+import { releaseSeat } from '../sim/crowd.js';
 import { spawnImp } from './imps.js';
 
 export function setupGifts(variant) {
@@ -60,6 +61,8 @@ export function setupGifts(variant) {
     const [x, zz] = randomSpotIn(z);
     p.x = x;
     p.z = zz;
+    releaseSeat(p);
+    p.pose = 'idle';
     p.mode = 'act';
     p.act = { kind: 'idle', dur: rnd(0, 3) };
     p.actT = 1;

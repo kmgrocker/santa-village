@@ -22,6 +22,7 @@ addEventListener('keydown', (e) => {
   }
   KEYS.add(e.code);
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
+  if (GAME.mode === 'title' && !e.repeat && (e.code === 'Slash' || e.code === 'Escape')) toggleHelp();
   if (GAME.mode !== 'play' && GAME.mode !== 'free') return;
   if (e.repeat) return;
   if (e.code === 'KeyE' || e.code === 'Enter') doInteract(findInteraction());

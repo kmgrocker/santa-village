@@ -18,6 +18,7 @@ import { SANTA, animateSanta, buildSanta } from './characters/santa.js';
 import { buildImp } from './characters/imps.js';
 import { buildGiftMeshes } from './characters/giftModels.js';
 import { buildNav, buildObstacleGrid, findPath, walkable, zoneName } from './sim/navigation.js';
+import { buildSolidGrid } from './sim/solids.js';
 import { crowdStep, dogStep } from './sim/crowd.js';
 import { GAME, GIFTS, IMPLIST, NAMED, NIGHT, setImpList } from './game/state.js';
 import { spawnPopulation } from './game/population.js';
@@ -63,9 +64,9 @@ function frame(now) {
   }
   if (GAME.helpers && GAME.mode === 'play' && GAME.elapsed - GAME.lastProgress > 70) {
     GAME.lastProgress = GAME.elapsed;
-    const left = GIFTS.filter((g) => g.state === 'ground').sort(
-      (a, b) => Math.hypot(a.x - SANTA.x, a.z - SANTA.z) - Math.hypot(b.x - SANTA.x, b.z - SANTA.z),
-    )[0];
+    // one lying in the snow first, then one an imp is carrying about
+    const far = (g) => Math.hypot(g.x - SANTA.x, g.z - SANTA.z) + (g.state === 'imp' ? 1000 : 0);
+    const left = GIFTS.filter((g) => g.state === 'ground' || g.state === 'imp').sort((a, b) => far(a) - far(b))[0];
     if (left) {
       left.revealed = true;
       say(NAMED.lena.person, 'Lena', 'lena.spotted', 5, { place: zoneName(left.x, left.z) });
@@ -158,6 +159,7 @@ async function boot() {
     await buildWorld();
     await loadStep('Waking the townsfolk');
     buildObstacleGrid();
+    buildSolidGrid();
     buildNav();
     buildPeopleRig(Q.crowd + 10);
     buildDogRig(10);
@@ -192,6 +194,7 @@ async function boot() {
     $('#bHide').onclick = toggleHud;
     $('#bHelp').onclick = toggleHelp;
     $('#bHelpClose').onclick = toggleHelp;
+    $('#bHow').onclick = toggleHelp;
     const glowLabel = () => ($('#bGlow').textContent = `Glow: ${SETTINGS.glow}`);
     glowLabel();
     $('#bGlow').onclick = () => {

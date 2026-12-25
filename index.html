@@ -3,7 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Starlight Square: Santa’s Midnight Rush</title>
+    <title>Ho Ho Hollow: Santa’s Midnight Rush</title>
+    <meta
+      name="description"
+      content="A free 3D Christmas game in your browser. Find Santa’s lost gifts, bring the reindeer home and light the Great Fir."
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,7 +34,7 @@
     <section id="title" class="gone" aria-labelledby="titleh">
       <div class="col">
         <div class="eyebrow">Christmas Eve · 11:00 pm · Hollyhock Hollow</div>
-        <h1 id="titleh">Starlight Square<span>Santa’s Midnight Rush</span></h1>
+        <h1 id="titleh">Ho Ho Hollow<span>Santa’s Midnight Rush</span></h1>
         <p class="story">
           A squall clipped Santa’s sleigh on the Clock Tower. The sack split, <em>gifts scattered across the town</em>,
           the reindeer bolted into the lanes, and the Star on the Great Fir went dark. Until it shines, midnight can’t
@@ -40,6 +44,7 @@
           <button class="btn primary" id="bFull">Begin the night<small>24 gifts · 8 reindeer</small></button>
           <button class="btn" id="bShort">Short night<small>10 gifts · 4 reindeer</small></button>
           <button class="btn" id="bCont" hidden>Continue</button>
+          <button class="btn" id="bHow">How to play</button>
         </div>
         <div class="keys">
           <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span>
@@ -190,23 +195,34 @@
       <div class="card panel">
         <div class="eyebrow">How to play</div>
         <h2>Light the Great Fir</h2>
-        <p>
-          Follow the golden glows to find lost gifts. Each tag says who it belongs to. Give it to them and a Wish Spark
-          lights more of the tree. Call all the reindeer home, and the clock will strike midnight.
-        </p>
-        <div class="keylist">
+        <ol class="steps">
+          <li><b>Find gifts.</b> Walk to the golden glows. Your sack holds three.</li>
+          <li><b>Read the tag.</b> It says who the gift is for and where they are.</li>
+          <li><b>Give it to them.</b> Each gift lights more of the tree.</li>
+          <li><b>Call the reindeer home.</b> Some want something first.</li>
+          <li><b>Stop the Snow Imps.</b> Two snowballs and an imp drops the gift it stole.</li>
+        </ol>
+        <p>When every gift and reindeer is home, midnight strikes. There is no time limit, and your night is saved.</p>
+        <div class="keylist forkeys">
           <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span
           ><span>Walk (hold <kbd>⇧</kbd> to run)</span> <span>Drag</span><span>Look around · scroll to zoom</span>
           <span><kbd>E</kbd></span
-          ><span>Pick up, give, talk, call a reindeer</span> <span><kbd>Space</kbd></span
-          ><span>Jump: onto benches, over the rink wall</span> <span><kbd>Q</kbd></span
+          ><span>Pick up, give, talk, call a reindeer</span> <span><kbd>G</kbd></span
+          ><span>Walk to the nearest owner of a gift you carry</span> <span><kbd>Q</kbd></span
           ><span>Ho-Ho-Ho: reveals gifts and owners nearby</span> <span><kbd>F</kbd></span
-          ><span>Snowball (or click). Two hits and an imp drops its gift</span> <span><kbd>G</kbd></span
-          ><span>Walk to the nearest owner of a gift you carry</span> <span><kbd>H</kbd></span
-          ><span>Hide the HUD for screenshots</span>
+          ><span>Snowball (or click)</span> <span><kbd>Space</kbd></span
+          ><span>Jump: onto benches, over the rink wall</span> <span><kbd>H</kbd> <kbd>M</kbd> <kbd>?</kbd></span
+          ><span>Hide the HUD, mute, open this card</span>
+        </div>
+        <div class="keylist fortouch">
+          <span>Joystick</span><span>Walk (push to the edge to run)</span> <span>Drag</span><span>Look around</span>
+          <span>Gold prompt</span><span>Tap to pick up, give, talk, call a reindeer</span> <span>Guide</span
+          ><span>Walk to the nearest owner of a gift you carry</span> <span>Ho-Ho</span
+          ><span>Reveals gifts and owners nearby</span> <span>Throw</span><span>Snowball</span> <span>Sack</span
+          ><span>Tap to read the gift tags</span>
         </div>
         <div class="btnrow">
-          <button class="btn primary" id="bHelpClose">Back to the square</button>
+          <button class="btn primary" id="bHelpClose">Got it</button>
           <button class="btn" id="bGlow">Glow: normal</button>
         </div>
       </div>

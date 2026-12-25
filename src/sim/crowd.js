@@ -1,5 +1,18 @@
 // Crowd brain
-import { TAU, clamp, clock, damp, dampAngle, pick, rnd, rng, wrapAngle } from '../core/helpers.js';
+import {
+  TAU,
+  clamp,
+  clock,
+  damp,
+  dampAngle,
+  lerp,
+  pick,
+  rnd,
+  rng,
+  smoothstep,
+  times,
+  wrapAngle,
+} from '../core/helpers.js';
 import { BENCHES, RINK, STALLS, TREE } from '../world/layout.js';
 import { PEOPLE, PRIG, animatePerson, writePerson } from '../characters/townsfolk.js';
 import { DOGS, DRIG, writeDog } from '../characters/dogs.js';
@@ -144,7 +157,7 @@ export function planNext(p) {
       const s = pick(free);
       s.occ = p;
       p.seat = s;
-      dest = [s.x + Math.sin(s.rot) * 0.65, s.z + Math.cos(s.rot) * 0.65];
+      dest = clearOf(p, s);
       act = { kind: 'sit', dur: rnd(20, 60), seat: s };
     }
   } else if (plan === 'rinkside') {
@@ -191,14 +204,51 @@ function beginAct(p) {
   p.actT = p.act.dur;
   p.vx *= 0.3;
   p.vz *= 0.3;
-  if (p.act.kind === 'sit' && p.act.seat) {
-    const s = p.act.seat;
-    p.x = s.x;
-    p.z = s.z;
-    p.heading = s.rot;
-    p.pose = 'sit';
-  }
+  if (p.act.kind === 'sit' && p.act.seat) startMove(p, 'turn');
   if (p.act.up) p.lookUp = rng() < 0.6;
+}
+
+// ---- getting on and off a bench ----
+// turn: step in front of the seat, back to it. down: lower onto it. up: rise again. off: step clear.
+const LAP = 0.58; // from the middle of the seat to where the feet stand
+const front = (s) => [s.x + Math.sin(s.rot) * LAP, s.z + Math.cos(s.rot) * LAP];
+// The nearest spot in front of the seat where walking is allowed. The obstacle around a bench at an angle is
+// much bigger than the bench, and anyone who walks inside it is pushed out at once.
+export function clearOf(p, s) {
+  const [x, z] = front(s),
+    spot = { x, z };
+  resolveAgent(spot, 0.28 * p.scale + 0.02, 'crowd');
+  return [spot.x, spot.z];
+}
+function startMove(p, kind) {
+  const s = p.act.seat,
+    walk = kind === 'turn' || kind === 'off',
+    to = kind === 'down' ? [s.x, s.z] : kind === 'off' ? clearOf(p, s) : front(s);
+  const far = Math.hypot(to[0] - p.x, to[1] - p.z);
+  p.act.move = { kind, t: 0, dur: walk ? clamp(far / 0.8, 0.3, 1.3) : 0.9, from: [p.x, p.z], to };
+  p.pose = walk ? 'idle' : 'sit';
+  p.sitK = kind === 'down' ? 0 : 1;
+}
+function moveStep(p) {
+  const m = p.act.move,
+    dt = clock.dt,
+    [x, z] = [p.x, p.z];
+  m.t += dt / m.dur;
+  const k = smoothstep(0, 1, m.t);
+  p.x = lerp(m.from[0], m.to[0], k);
+  p.z = lerp(m.from[1], m.to[1], k);
+  const walk = m.kind === 'turn' || m.kind === 'off';
+  if (!walk) p.sitK = m.kind === 'down' ? k : 1 - k;
+  // the real speed, so the legs step along
+  p.vx = walk ? (p.x - x) / dt : 0;
+  p.vz = walk ? (p.z - z) / dt : 0;
+  p.heading = dampAngle(p.heading, p.act.seat.rot, 8, dt);
+  if (m.t < 1 || (m.kind === 'turn' && Math.abs(wrapAngle(p.heading - p.act.seat.rot)) > 0.12)) return;
+  p.act.move = null;
+  p.sitK = 1;
+  if (m.kind === 'turn') startMove(p, 'down');
+  else if (m.kind === 'up') startMove(p, 'off');
+  else if (m.kind === 'off') planNext(p);
 }
 
 // spatial hash for separation
@@ -278,27 +328,23 @@ export function crowdStep(t) {
           p.lastZ = p.z;
         }
       }
+    } else if (p.mode === 'act' && p.act.move) {
+      moveStep(p);
     } else if (p.mode === 'act') {
       p.actT -= clock.dt;
       if (p.act.face) p.faceTo = p.act.face;
-      if (p.act.clap && rng() < 0.002) {
+      if (p.act.clap && times(0.12)) {
         p.react = 'clap';
         p.reactT = 1.6;
       }
-      if (p.act.cheer && rng() < 0.004 && p.kind === 'kid') {
+      if (p.act.cheer && p.kind === 'kid' && times(0.24)) {
         p.react = 'cheer';
         p.reactT = 1.4;
       }
       if (p.actT <= 0) {
         p.faceTo = null;
-        if (p.pose === 'sit') {
-          const s = p.seat;
-          if (s) {
-            p.x = s.x + Math.sin(s.rot) * 0.55;
-            p.z = s.z + Math.cos(s.rot) * 0.55;
-          }
-        }
-        planNext(p);
+        if (p.pose === 'sit' && p.act.seat) startMove(p, 'up');
+        else planNext(p);
       }
     } else if (p.mode === 'follow' && p.leader) {
       const L = p.leader;
@@ -345,7 +391,7 @@ export function crowdStep(t) {
       } else {
         p.skA += (p.skSpeed / p.skR) * clock.dt * p.skDir;
         p.skR = clamp(p.skR + Math.sin(t * 0.3 + p.i) * clock.dt * 0.4, 3.0, 6.4);
-        if (rng() < 0.0004) {
+        if (times(0.024)) {
           p.pose = 'fall';
           p.fallT = 1.8;
           p.vx = p.vz = 0;
@@ -373,11 +419,12 @@ export function crowdStep(t) {
       dvx = 0;
       dvz = 0;
     }
+    const moving = p.mode === 'act' && !!p.act.move; // moveStep() places them
     // --- Santa awareness ---
     const sdx = S.x - p.x,
       sdz = S.z - p.z,
       sd = Math.hypot(sdx, sdz);
-    if (sd < 2.0 && p.mode !== 'skate' && p.pose !== 'sit' && !p.fixed && !p.receiving) {
+    if (sd < 2.0 && !moving && p.mode !== 'skate' && p.pose !== 'sit' && !p.fixed && !p.receiving) {
       const k = ((2.0 - sd) / 2.0) * 2.6;
       dvx -= (sdx / (sd || 1)) * k;
       dvz -= (sdz / (sd || 1)) * k;
@@ -398,7 +445,7 @@ export function crowdStep(t) {
       }
     } else p.lookYaw = null;
     // --- separation ---
-    if (p.mode !== 'skate' && p.pose !== 'sit' && p.mode !== 'fixed' && !p.receiving) {
+    if (p.mode !== 'skate' && p.pose !== 'sit' && p.mode !== 'fixed' && !p.receiving && !moving) {
       const nb = neighbours(p.x, p.z, _nb);
       for (const q of nb) {
         if (q === p || q.pose === 'sit') continue;
@@ -420,9 +467,11 @@ export function crowdStep(t) {
       dvx = 0;
       dvz = 0;
     }
-    p.vx = damp(p.vx, dvx, acc, clock.dt);
-    p.vz = damp(p.vz, dvz, acc, clock.dt);
-    if (p.pose !== 'sit') {
+    if (!moving) {
+      p.vx = damp(p.vx, dvx, acc, clock.dt);
+      p.vz = damp(p.vz, dvz, acc, clock.dt);
+    }
+    if (p.pose !== 'sit' && !moving) {
       p.x += p.vx * clock.dt;
       p.z += p.vz * clock.dt;
       if (p.mode === 'skate') {
@@ -441,9 +490,10 @@ export function crowdStep(t) {
       p.y = groundY(p.x, p.z);
     }
     const sp = Math.hypot(p.vx, p.vz);
-    if (sp > 0.25 && p.pose !== 'fall')
+    if (!moving && sp > 0.25 && p.pose !== 'fall')
       p.heading = dampAngle(p.heading, Math.atan2(p.vx, p.vz), p.mode === 'skate' ? 6 : 8, clock.dt);
-    else if (p.faceTo) p.heading = dampAngle(p.heading, Math.atan2(p.faceTo[0] - p.x, p.faceTo[1] - p.z), 4, clock.dt);
+    else if (!moving && p.faceTo)
+      p.heading = dampAngle(p.heading, Math.atan2(p.faceTo[0] - p.x, p.faceTo[1] - p.z), 4, clock.dt);
     animatePerson(p, t);
     writePerson(p);
   }

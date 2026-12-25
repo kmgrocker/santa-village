@@ -968,7 +968,11 @@ body.touch #sackwrap {
 }
 
 .modal .card {
-  max-width: 520px;
+  box-sizing: border-box;
+  max-width: 582px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  touch-action: pan-y;
   width: 100%;
   padding: 30px 30px 26px;
   border-radius: 22px;
@@ -1022,6 +1026,28 @@ body.touch #sackwrap {
 .keylist span:nth-child(odd) {
   display: flex;
   gap: 4px;
+}
+
+.keylist.fortouch,
+body.touch .keylist.forkeys {
+  display: none;
+}
+
+body.touch .keylist.fortouch {
+  display: grid;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+  font: 500 15px/1.35 var(--ui);
+  color: var(--ink-dim);
+}
+
+.steps b {
+  color: var(--gold);
 }
 
 @media (max-width: 640px) {

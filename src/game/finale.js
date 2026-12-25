@@ -1,6 +1,6 @@
 // Midnight finale
 import * as THREE from 'three';
-import { $, C, TAU, V3, clamp, clock, damp, dampAngle, lerp, pick, rnd, rng } from '../core/helpers.js';
+import { $, C, TAU, V3, clamp, clock, damp, dampAngle, lerp, pick, rnd, rng, times } from '../core/helpers.js';
 import { IS_TOUCH } from '../core/quality.js';
 import { gradePass } from '../core/renderer.js';
 import { PADDOCK, SLEIGH_SPOT, TREE } from '../world/layout.js';
@@ -198,7 +198,7 @@ function flightStep(t) {
     writeDeer(d, t);
   });
   RRIG.flush();
-  for (let k = 0; k < 4; k++)
+  for (let k = times(240); k > 0; k--)
     fx(
       p.x + rnd(-0.6, 0.6),
       p.y + rnd(-0.2, 0.3),

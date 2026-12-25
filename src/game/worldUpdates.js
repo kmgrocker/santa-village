@@ -1,6 +1,6 @@
 // Per-frame world updates
 import * as THREE from 'three';
-import { C, clock, damp, rnd, rng } from '../core/helpers.js';
+import { C, clock, damp, rnd, times } from '../core/helpers.js';
 import { Q } from '../core/quality.js';
 import { PR, applySize, camera, setPixelRatio } from '../core/renderer.js';
 import { drawClockFace } from '../world/textures.js';
@@ -47,7 +47,7 @@ export function giftStep(t) {
     const bw = (g.revealed ? 1.15 : 0.85) * (0.9 + Math.sin(t * 3 + g.bob) * 0.1);
     _gm.compose(_pp.set(g.x, g.y, g.z), _qq.setFromEuler(_ee.set(0, t * 0.3 + g.bob, 0)), _ss.set(bw, bh, bw));
     GIFTV.beam.setMatrixAt(i, _gm);
-    if (g.state === 'ground' && rng() < 0.08 && Math.hypot(g.x - camera.position.x, g.z - camera.position.z) < 40)
+    if (g.state === 'ground' && times(4.8) && Math.hypot(g.x - camera.position.x, g.z - camera.position.z) < 40)
       fx(
         g.x + rnd(-0.5, 0.5),
         g.y + rnd(0.2, 1.2),
@@ -80,21 +80,52 @@ export function treeStep() {
   }
   TREE.star.rotation.y += clock.dt * 0.4;
 }
-// dynamic resolution keeps the frame rate steady
-const PERF = { acc: 0, n: 0, last: 0 };
+// Dynamic resolution keeps the frame rate steady.
+// A step up that costs too much is undone, and that level is left alone for a while. Without that the
+// picture keeps switching between two sizes, and every switch is a hitch.
+const PERF = {
+  acc: 0,
+  n: 0,
+  start: 0,
+  good: 0, // smooth checks in a row
+  before: 0, // the ratio before the last step up, while it is on trial
+  ceiling: Infinity,
+  retryAt: 0,
+  wait: 30000,
+};
+const LOWEST = 0.72,
+  CHECK = 2500;
 export function perfStep(now) {
+  if (!PERF.start) PERF.start = now; // loading time does not count
   PERF.acc += clock.dt;
   PERF.n++;
-  if (now - PERF.last < 2500) return;
-  const avg = PERF.acc / PERF.n;
+  if (now - PERF.start < CHECK) return;
+  const fps = PERF.n / PERF.acc,
+    enough = PERF.n > 20; // fewer: the tab was hidden
   PERF.acc = 0;
   PERF.n = 0;
-  PERF.last = now;
-  if (avg > 1 / 40 && PR > 0.72) {
-    setPixelRatio(Math.max(0.72, PR - 0.15));
-    applySize();
-  } else if (avg < 1 / 57 && PR < Math.min(window.devicePixelRatio || 1, Q.maxPR) - 0.05) {
-    setPixelRatio(Math.min(Q.maxPR, PR + 0.1));
-    applySize();
+  PERF.start = now;
+  if (!enough) return;
+  const next = nextRatio(PERF, fps, PR, Math.min(window.devicePixelRatio || 1, Q.maxPR), now);
+  if (next === PR) return;
+  setPixelRatio(next);
+  applySize();
+}
+export function nextRatio(P, fps, ratio, most, now) {
+  const before = P.before;
+  P.before = 0;
+  P.good = fps > 57 ? P.good + 1 : 0;
+  if (before && fps < 54) {
+    P.ceiling = ratio;
+    P.retryAt = now + P.wait;
+    P.wait = Math.min(P.wait * 2, 600000);
+    return before;
   }
+  if (fps < 40) return Math.max(LOWEST, ratio - 0.15);
+  if (P.good < 3 || ratio > most - 0.05) return ratio;
+  const up = Math.min(most, ratio + 0.1);
+  if (up > P.ceiling - 0.01 && now < P.retryAt) return ratio;
+  P.good = 0;
+  P.before = ratio;
+  return up;
 }

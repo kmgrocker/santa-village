@@ -1,6 +1,6 @@
 // ---- Wish Sparks: a delivered gift becomes light that flies to the tree ----
 import * as THREE from 'three';
-import { C, V3, clamp, clock, rnd, smoothstep } from '../core/helpers.js';
+import { C, V3, clamp, clock, rnd, smoothstep, times } from '../core/helpers.js';
 import { camera, scene } from '../core/renderer.js';
 import { T, TREE } from '../world/layout.js';
 import { GAME } from './state.js';
@@ -45,7 +45,7 @@ export function sparkStep() {
     const far = smoothstep(4, 18, camera.position.distanceTo(p));
     s.sp.material.color.set('#ffe3a0').multiplyScalar(0.5 + 3.5 * far);
     s.sp.scale.setScalar((1.4 + Math.sin(s.t * 40) * 0.25) * (0.45 + 0.55 * far));
-    for (let k = 0; k < 3; k++)
+    for (let k = times(180); k > 0; k--)
       fx(
         p.x,
         p.y,

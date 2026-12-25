@@ -1,8 +1,11 @@
 {
-  "name": "santa-midnight-rush",
+  "name": "ho-ho-hollow",
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

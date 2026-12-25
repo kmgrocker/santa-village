@@ -1,6 +1,6 @@
 // Assemble the town
 import { TAU, V3, loadStep, rnd, rng } from '../core/helpers.js';
-import { M, PINES, addBoxObs, addCircObs, batchAdd, batchFlush, box, cyl, sph } from './layout.js';
+import { M, PINES, addBoxObs, addCircObs, batchAdd, batchFlush, box, cyl, solidPost, sph } from './layout.js';
 import { addBulb, addString, makeMaterials } from './materials.js';
 import { buildSky } from './sky.js';
 import { buildGround } from './ground.js';
@@ -76,6 +76,7 @@ export async function buildWorld() {
   batchAdd(M.coal, box(0.3, 0.04, 0.06, 18.2, 0.85, -31.95));
   batchAdd(M.snowSoft, sph(0.24, 18.2, 1.28, -32.2).scale(1, 0.35, 1).translate(0, 0.84, 0));
   addCircObs(18.2, -32.2, 0.4);
+  solidPost(18.2, -32.2, 0.27, 0, 1.35);
   await loadStep('Setting out the market');
   // Market Row: two facing rows of stalls
   let k = 0;

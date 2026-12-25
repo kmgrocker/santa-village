@@ -77,7 +77,9 @@ export function buildImp() {
     pi: 0,
     phase: rnd(0, TAU),
     giggleT: rnd(2, 6),
-    flee: 0,
+    goal: null, // the gift it is after
+    stealT: 0,
+    rush: 0,
   };
 }
 

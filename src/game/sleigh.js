@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { C, TAU, V3, rnd } from '../core/helpers.js';
 import { scene, std, withRim } from '../core/renderer.js';
 import { modelParts } from '../core/models.js';
-import { DRIFTS, M, SLEIGH_SPOT, T, addCircObs, box, trs } from '../world/layout.js';
+import { DRIFTS, M, SLEIGH_SPOT, T, addCircObs, box, solidPost, trs } from '../world/layout.js';
 
 export const SLEIGH = {};
 export function buildSleigh() {
@@ -55,6 +55,8 @@ export function buildSleigh() {
       ),
     );
   addCircObs(SLEIGH_SPOT.x, SLEIGH_SPOT.z, 2.0);
+  for (const d of [-1.1, 0, 1.1])
+    solidPost(SLEIGH_SPOT.x + Math.sin(0.6) * d, SLEIGH_SPOT.z + Math.cos(0.6) * d, 0.75, 0, 1.3);
 }
 
 // the code-made sleigh, used when the model is missing

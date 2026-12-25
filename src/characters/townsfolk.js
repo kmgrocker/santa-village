@@ -5,7 +5,10 @@ import { C, TAU, clamp, clock, damp, lerp, pick, rnd, rng } from '../core/helper
 import { std, withRim } from '../core/renderer.js';
 import { modelParts } from '../core/models.js';
 import { T } from '../world/layout.js';
-import { Rig, S0, _mB, _mL, _mT, _pp, _qq, _ss, composeTo, paint } from './rig.js';
+import { MOON_DIR } from '../world/sky.js';
+import { S0, _mB, _mL, _mT, _pp, _qq, _ss, composeTo, paint } from './rig.js';
+import { CrowdRig } from './crowdRig.js';
+import { coarse } from './simplify.js';
 import { solveArm } from './reach.js';
 import { voiceLevel } from '../audio/voice.js';
 
@@ -205,6 +208,27 @@ export const OWNER_COATS = [
   ['chocolate-brown', '#5a3520'],
 ];
 
+// How coarse each part is on far people, in metres. Buttons, eyelids and the open mouth are left out.
+const FAR_CELL = {
+  coat: 0.07,
+  coatLong: 0.07,
+  scarf: 0.05,
+  thigh: 0.06,
+  shin: 0.06,
+  boot: 0.05,
+  upperArm: 0.06,
+  foreArm: 0.06,
+  mitten: 0.045,
+  head: 0.05,
+  face: 0.018,
+  hair: 0.05,
+  hairLong: 0.05,
+  beanie: 0.05,
+  bobble: 0.045,
+  felt: 0.05,
+  cane: 0.03,
+};
+
 export function buildPeopleRig(n) {
   const model = modelParts('townsfolk');
   const G = model || personGeos();
@@ -218,30 +242,32 @@ export function buildPeopleRig(n) {
     metal: std({ metalness: 0.75, roughness: 0.3 }),
     wood: std({ map: T.wood, color: '#6a4a32', roughness: 0.7 }),
   };
-  PRIG = new Rig(n);
-  PRIG.part('coat', G.coat, PMAT.cloth);
-  PRIG.part('coatLong', G.coatLong, PMAT.cloth);
-  PRIG.part('buttons', G.buttons, PMAT.metal, 1, false);
-  PRIG.part('buttonsLong', G.buttonsLong, PMAT.metal, 1, false);
-  PRIG.part('scarf', G.scarf, PMAT.cloth, 1, false);
-  PRIG.part('thigh', G.thigh, PMAT.cloth, 2);
-  PRIG.part('shin', G.shin, PMAT.cloth, 2);
-  PRIG.part('boot', G.boot, PMAT.boot, 2, false);
-  PRIG.part('upperArm', G.upperArm, PMAT.cloth, 2);
-  PRIG.part('foreArm', G.foreArm, PMAT.cloth, 2);
-  PRIG.part('mitten', G.mitten, PMAT.cloth, 2, false);
-  PRIG.part('head', G.head, PMAT.skin);
-  PRIG.part('face', G.face, PMAT.face, 1, false);
-  PRIG.part('lids', G.lids, PMAT.skin, 1, false);
-  PRIG.part('mouth', G.mouth, PMAT.face, 1, false);
+  PRIG = new CrowdRig(n, MOON_DIR);
+  const part = (name, mat, per = 1, shadow = true) =>
+    PRIG.part(name, G[name], mat, per, shadow, FAR_CELL[name] ? coarse(G[name], FAR_CELL[name]) : null);
+  part('coat', PMAT.cloth);
+  part('coatLong', PMAT.cloth);
+  part('buttons', PMAT.metal, 1, false);
+  part('buttonsLong', PMAT.metal, 1, false);
+  part('scarf', PMAT.cloth, 1, false);
+  part('thigh', PMAT.cloth, 2);
+  part('shin', PMAT.cloth, 2);
+  part('boot', PMAT.boot, 2, false);
+  part('upperArm', PMAT.cloth, 2);
+  part('foreArm', PMAT.cloth, 2);
+  part('mitten', PMAT.cloth, 2, false);
+  part('head', PMAT.skin);
+  part('face', PMAT.face, 1, false);
+  part('lids', PMAT.skin, 1, false);
+  part('mouth', PMAT.face, 1, false);
   G.mouth.computeBoundingBox();
   G.mouth.boundingBox.getCenter(MOUTH);
-  PRIG.part('hair', G.hair, PMAT.hair, 1, false);
-  PRIG.part('hairLong', G.hairLong, PMAT.hair, 1, false);
-  PRIG.part('beanie', G.beanie, PMAT.cloth, 1, false);
-  PRIG.part('bobble', G.bobble, PMAT.cloth, 1, false);
-  PRIG.part('felt', G.felt, PMAT.cloth, 1, false);
-  PRIG.part('cane', G.cane, PMAT.wood, 1, false);
+  part('hair', PMAT.hair, 1, false);
+  part('hairLong', PMAT.hair, 1, false);
+  part('beanie', PMAT.cloth, 1, false);
+  part('bobble', PMAT.cloth, 1, false);
+  part('felt', PMAT.cloth, 1, false);
+  part('cane', PMAT.wood, 1, false);
 }
 
 export function makePerson(o = {}) {
@@ -287,6 +313,7 @@ export function makePerson(o = {}) {
       elbR: -0.15,
     },
     pose: 'idle',
+    sitK: 1, // how far down someone in the sitting pose is
     react: null,
     reactT: 0,
     mode: 'idle',
@@ -399,14 +426,14 @@ function personPoseTargets(p, t, sp) {
   } else
     switch (pose) {
       case 'sit':
-        R.legL = R.legR = -1.42;
-        R.kneeL = R.kneeR = 1.36;
-        R.elbL = R.elbR = -0.75;
-        R.yOff = 0.47 - HIP_Y * s;
-        R.armL = R.armR = -0.55;
+        R.legL = R.legR = -1.42 * p.sitK;
+        R.kneeL = R.kneeR = 1.36 * p.sitK;
+        R.elbL = R.elbR = lerp(-0.18, -0.75, p.sitK);
+        R.yOff = (0.47 - HIP_Y * s) * p.sitK;
+        R.armL = R.armR = -0.55 * p.sitK;
         R.armLz = 0.18;
         R.armRz = -0.18;
-        R.lean = -0.06;
+        R.lean = -0.06 + 0.3 * Math.sin(p.sitK * Math.PI); // forward over the feet on the way
         break;
       case 'sing':
         R.armL = R.armR = -0.5;
@@ -549,6 +576,7 @@ export function writePerson(p) {
     i = p.i,
     s = p.scale;
   if (p.propMesh) p.propMesh.visible = !p.hidden && !p.unseen;
+  PRIG.place(i, p.x, p.y, p.z);
   if (p.hidden || p.unseen) {
     for (const n in PRIG.parts) {
       const per = PRIG.parts[n].per;

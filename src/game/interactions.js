@@ -1,5 +1,5 @@
 // Interactions
-import { $, C, clamp, clock, damp, dampAngle, pick, rnd, rng, wrapAngle } from '../core/helpers.js';
+import { $, C, clamp, clock, damp, dampAngle, pick, rnd, rng, times, wrapAngle } from '../core/helpers.js';
 import { PADDOCK, RINK } from '../world/layout.js';
 import { BULB_MAT } from '../world/instanced.js';
 import { PEOPLE } from '../characters/townsfolk.js';
@@ -306,7 +306,7 @@ export function deerStep(t) {
           if (d.mode === 'home') d.heading = Math.PI * 0.5;
         }
       }
-      if (rng() < 0.4)
+      if (times(24))
         fx(
           d.x,
           0.4,

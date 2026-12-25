@@ -27,6 +27,9 @@ export function mulberry32(a) {
 }
 export let rng = mulberry32(122426);
 export const rnd = (a = 0, b = 1) => a + (b - a) * rng();
+// How many times something that happens `perSecond` times a second on average happens in this frame.
+// Mostly 0, so it works as a yes or no, and it does not depend on the speed of the screen.
+export const times = (perSecond) => Math.floor(perSecond * clock.dt + rng());
 export const rndi = (a, b) => Math.floor(rnd(a, b + 1));
 export const pick = (arr) => arr[Math.floor(rng() * arr.length)];
 export function shuffle(arr, r = rng) {

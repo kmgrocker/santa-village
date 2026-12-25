@@ -23,6 +23,9 @@ import {
   obsLocal,
   planarUV,
   signUV,
+  solidBox,
+  solidLocal,
+  solidPost,
   sph,
   trs,
 } from './layout.js';
@@ -50,12 +53,15 @@ export function lampPost(x, z, h = 3.6, base = 0) {
   GLOWS.push({ p: V3(x, 0, z), r: 4.6, a: 0.42 });
   LAMPS.push({ x, z, y: base + h + 0.3 });
   addCircObs(x, z, 0.28, { thin: true });
+  solidPost(x, z, 0.09, 0, base + h);
+  solidPost(x, z, 0.24, base + h, base + h + 0.95, 0.05);
 }
 export function stringPole(x, z, h = 5.4) {
   batchAdd(M.iron, cyl(0.06, 0.08, h, 8, x, h / 2, z));
   batchAdd(M.gold, sph(0.08, x, h + 0.05, z, 8, 6));
   batchAdd(M.iron, cyl(0.14, 0.17, 0.4, 8, x, 0.2, z));
   addCircObs(x, z, 0.22, { thin: true });
+  solidPost(x, z, 0.08, 0, h);
   return V3(x, h - 0.15, z);
 }
 
@@ -87,6 +93,12 @@ function bench(x, z, rot) {
   };
   for (let i = 0; i < 4; i++) post(-0.675 + i * 0.45, 0, 0.36, { top: 0.49 });
   for (let i = 0; i < 8; i++) post(-0.91 + i * 0.26, -0.28, 0.08, { over: 0.75 });
+  for (let i = 0; i < 8; i++) {
+    const seat = local2world(W, -0.84 + i * 0.24, 0, -0.02),
+      back = local2world(W, -0.84 + i * 0.24, 0, -0.32);
+    solidPost(seat.x, seat.z, 0.2, 0.41, 0.49);
+    solidPost(back.x, back.z, 0.12, 0.6, 0.97);
+  }
 }
 
 const STALL_KINDS = [
@@ -160,6 +172,12 @@ export function stall(x, z, rot, kindIdx, opts = {}) {
   }
   if (kind.steam) SMOKE.push({ p: local2world(W, 0.4, 1.3, 0.5), kind: 1 });
   obsLocal(W, -1.65, -1.0, 1.65, 0.98, 3.2, { cam: true, stall: true });
+  // open at the front, above the counter
+  solidLocal(W, -1.6, 0.13, 1.6, 1.03, 0, 1.08);
+  solidLocal(W, -1.6, -0.95, 1.6, -0.85, 0, 2.5);
+  for (const s of [-1.55, 1.55]) solidLocal(W, s - 0.05, -0.95, s + 0.05, 0.98, 0, 2.5);
+  solidLocal(W, -1.9, -1.3, 1.9, 1.3, 2.5, 3.1);
+  solidLocal(W, -1.75, 1.0, 1.75, 1.42, 2.05, 2.5); // awning
   const st = { x, z, rot, kind, W, customer: local2world(W, 0, 0, 1.85), vendor: local2world(W, 0, 0, -0.35) };
   STALLS.push(st);
   return st;
@@ -190,6 +208,9 @@ export function snowman(x, z, rot, hat = true) {
   }
   for (const [m, g] of P) batchAdd(m, g, W);
   addCircObs(x, z, 0.65);
+  solidPost(x, z, 0.52, 0, 0.95);
+  solidPost(x, z, 0.4, 0.95, 1.6);
+  solidPost(x, z, 0.28, 1.6, hat ? 2.4 : 2.12);
 }
 
 export function buildTreeSurrounds() {
@@ -240,6 +261,8 @@ export function buildTreeSurrounds() {
     batchAdd(M.ribbon, new THREE.TorusGeometry(0.07, 0.025, 6, 12).rotateY(-0.6).translate(-0.05, h + 0.08, 0), W);
   }
   addCircObs(x, z, R + 0.3, { tree: true, h: 22 });
+  solidPost(x, z, 0.6, 0, TREE.baseY);
+  solidPost(x, z, TREE.R * 0.9, TREE.baseY - 0.2, TREE.H, 0.05);
   for (let i = 0; i < 8; i++) {
     const a = ([20, 55, 125, 160, 200, 235, 305, 340][i] * Math.PI) / 180;
     const r = 12.8;
@@ -286,6 +309,10 @@ export function buildRink() {
   addCircObs(x, z, r + 0.45, { rink: true });
   addCircObs(x, z, 1.55, { fountain: true, top: 0.62 });
   addCircObs(x, z, 0.72, { fountain: true });
+  solidPost(x, z, 1.45, 0, 0.62);
+  solidPost(x, z, 0.28, 0.62, 1.86);
+  solidPost(x, z, 0.6, 1.86, 2.2, 0.76);
+  solidPost(x, z, 0.2, 2.2, 2.6);
   for (const a of [0.8, 2.35, 3.9, 5.5]) lampPost(x + Math.cos(a) * (r + 1.6), z + Math.sin(a) * (r + 1.6), 3.4);
 }
 
@@ -309,7 +336,12 @@ export function buildCanal() {
       batchAdd(M.stoneWarm, planarUV(box(len, 0.16, 0.8, mid, 0.44, zc), 4));
       batchAdd(M.stoneWarm, planarUV(box(len, 0.14, 0.26, mid, 1.32, zc), 4));
       batchAdd(M.snowSoft, box(len, 0.07, 0.24, mid, 1.42, zc));
-      for (let px = a + 0.4; px < b; px += 2.2) batchAdd(M.stoneWarm, planarUV(box(0.22, 0.86, 0.22, px, 0.88, zc), 4));
+      solidBox(a, zc - 0.4, b, zc + 0.4, -1.3, 0.52);
+      solidBox(a, zc - 0.13, b, zc + 0.13, 1.25, 1.45);
+      for (let px = a + 0.4; px < b; px += 2.2) {
+        batchAdd(M.stoneWarm, planarUV(box(0.22, 0.86, 0.22, px, 0.88, zc), 4));
+        solidPost(px, zc, 0.12, 0.45, 1.3);
+      }
     }
   }
   for (let i = 0; i < 40; i++)
@@ -338,6 +370,7 @@ export function buildCanal() {
   for (const sx of [-1, 1]) {
     batchAdd(M.stoneWarm, planarUV(box(0.32, 0.95, 12.2, sx * 3.0, 0.7, 43), 4));
     batchAdd(M.snowSoft, box(0.34, 0.08, 12.2, sx * 3.0, 1.2, 43));
+    solidBox(sx * 3.0 - 0.16, 36.9, sx * 3.0 + 0.16, 49.1, -1.3, 1.24);
   }
   addBoxObs(-80, 37.9, -2.7, 48.1, 1.4, { canal: true });
   addBoxObs(2.7, 37.9, 80, 48.1, 1.4, { canal: true });

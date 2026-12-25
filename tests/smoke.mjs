@@ -6,6 +6,9 @@
 //   finale   a finished save is resumed, then the twelve chimes and the Star
 //   flight   the sleigh flight, end card and free roam
 //   jump     stairs, and Space over and onto low things, but not over the canal wall
+//   snow     snowballs stop at walls and fly where nothing is in the way; imps steal, hide and give back
+//   crowd    random events do not depend on the frame rate; nobody jumps on or off a bench
+//   quality  the crowd culling leaves nobody out, and the resolution settles instead of flapping
 //   handover hands really touch the gift, for every kind of person (handover2: the other half)
 //
 //   npm test                        everything
@@ -36,6 +39,8 @@ async function part(name, run) {
     args: ['--use-angle=metal', '--enable-gpu', '--mute-audio', '--autoplay-policy=no-user-gesture-required'],
   });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  // a controller somebody is using on this computer would steer Santa in here too
+  await page.addInitScript(() => (navigator.getGamepads = () => []));
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.stack || e.message));
@@ -394,6 +399,228 @@ const PARTS = {
     await h.until(() => __starlight.GAME.mode === 'free');
     await h.page.waitForTimeout(800);
     await h.shot('7-free-roam');
+  },
+
+  async snow(h) {
+    await h.open();
+    await h.begin('#bFull');
+    const put = (x, z, heading) =>
+      h.page.evaluate(
+        ([x, z, heading]) => {
+          const S = __starlight.SANTA;
+          Object.assign(S, { x, z, vx: 0, vz: 0, heading });
+        },
+        [x, z, heading],
+      );
+    // throw with the F key and report where the ball ends up
+    const toss = async (x, z, heading) => {
+      await h.until(() => !__starlight.SANTA.act);
+      await put(x, z, heading);
+      await h.page.evaluate(() => {
+        const balls = [];
+        __starlight.scene.traverse(
+          (o) => o.geometry?.parameters?.radius === 0.09 && !o.isInstancedMesh && balls.push(o),
+        );
+        let ball = null;
+        window.__ball = null;
+        const step = () => {
+          ball ??= balls.find((b) => b.visible);
+          if (ball && !ball.visible) window.__ball = ball.position.toArray();
+          else requestAnimationFrame(step);
+        };
+        step();
+      });
+      await h.page.keyboard.press('KeyF');
+      await h.until(() => window.__ball, null, 10000);
+      return h.page.evaluate(() => window.__ball.map((v) => +v.toFixed(2)));
+    };
+    await h.page.evaluate(() => {
+      const G = __starlight;
+      G.IMPLIST.forEach((i) => ((i.alive = false), (i.gone = 0), (i.g.visible = false)));
+      G.PEOPLE.forEach((p) => !p.fixed && (p.x += 200)); // nobody in the way
+    });
+    const near = (a, b, d) => Math.abs(a - b) < d;
+    const bad = [];
+    for (const [name, at, ok] of [
+      ['a house', [-42, 12.5, -Math.PI / 2], (b) => near(b[0], -46.2, 0.5)],
+      ['the clock tower', [2, -29, Math.PI], (b) => near(b[2], -34, 0.7)],
+      ['the back of a stall', [33.5, -12.4, Math.PI / 2], (b) => near(b[0], 36.2, 0.6)],
+      ['the open street', [-26, -10, 0], (b) => near(b[2], 4.4, 1) && b[1] < 0.8],
+      ['over the canal wall', [20, 33, 0], (b) => b[2] > 39],
+    ]) {
+      const b = await toss(...at);
+      h.log(`snowball at ${name}`, JSON.stringify(b));
+      if (!b || !ok(b)) bad.push('snowball at ' + name);
+    }
+    const imps = await h.page.evaluate(async () => {
+      const { spawnImp, impHit } = await import('/src/game/imps.js');
+      const { camera, SANTA, GAME, GIFTS, IMPLIST, NIGHT, walkable } = __starlight;
+      const frame = () => new Promise(requestAnimationFrame);
+      const imp = IMPLIST[4],
+        most = NIGHT.variants.full.imps;
+      // new imps start where the camera is not looking
+      let seen = 0;
+      for (let k = 0; k < 60; k++) {
+        spawnImp(imp);
+        const v = camera.position.clone().set(imp.x, 0.6, imp.z).project(camera);
+        if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && v.z < 1) seen++;
+      }
+      // it goes and takes a gift, but never while enough imps have one already
+      IMPLIST.forEach((i) => (i.alive = !!i.gift || i === imp));
+      const held = () => GIFTS.filter((g) => g.state === 'imp').length;
+      imp.stealT = 0;
+      for (let k = 0; k < 30; k++) await frame();
+      const waited = !imp.goal && held() === most;
+      const other = IMPLIST.find((i) => i.gift);
+      impHit(other);
+      impHit(other);
+      const g = GIFTS.find(
+        (g) => g.state === 'ground' && !g.safeUntil && Math.hypot(g.x - SANTA.x, g.z - SANTA.z) > 25,
+      );
+      imp.x = g.x + (walkable(g.x + 2, g.z) ? 2 : -2);
+      imp.z = g.z;
+      imp.stealT = 0;
+      const t0 = performance.now();
+      while (!imp.gift && performance.now() - t0 < 8000) await frame();
+      const took = imp.gift;
+      for (let k = 0; k < 40; k++) await frame();
+      const carried = !!took && took.state === 'imp' && Math.hypot(took.x - imp.x, took.z - imp.z) < 0.1;
+      impHit(imp);
+      impHit(imp);
+      return {
+        seen,
+        waited,
+        took: !!took,
+        carried,
+        gaveBack: took?.state === 'ground' && !took.imp && walkable(took.x, took.z, 0.4),
+        most: held() <= most,
+        tagged: GAME.impsTagged,
+      };
+    });
+    h.log('imps', JSON.stringify(imps));
+    for (const k of ['waited', 'took', 'carried', 'gaveBack', 'most']) if (!imps[k]) bad.push('imps: ' + k);
+    if (imps.seen > 3) bad.push('imps appear in plain sight');
+    if (bad.length) throw new Error('failed: ' + bad.join('; '));
+  },
+  async crowd(h) {
+    await h.open();
+    await h.begin('#bFull');
+    const rates = await h.page.evaluate(async () => {
+      const { clock, times } = await import('/src/core/helpers.js');
+      const was = clock.dt;
+      const out = [30, 60, 144].map((fps) => {
+        clock.dt = 1 / fps;
+        let n = 0;
+        for (let k = 0; k < fps * 1200; k++) n += times(2);
+        return +(n / 1200).toFixed(2);
+      });
+      clock.dt = was;
+      return out;
+    });
+    h.log('something that happens twice a second, at 30, 60 and 144 fps:', JSON.stringify(rates));
+    const sat = await h.page.evaluate(async () => {
+      const { BENCHES } = await import('/src/world/layout.js');
+      const { clock } = await import('/src/core/helpers.js');
+      const { clearOf } = await import('/src/sim/crowd.js');
+      const seats = BENCHES.flatMap((b) => b.seats).filter((s) => !s.occ);
+      const who = __starlight.PEOPLE.filter((p) => !p.named && !p.leader && !p.zone && !p.fixed && p.mode === 'path');
+      const watch = seats.slice(0, 6).map((s, i) => {
+        const p = who[i];
+        p.seat = s;
+        s.occ = p;
+        p.x = s.x + Math.sin(s.rot) * 1.8;
+        p.z = s.z + Math.cos(s.rot) * 1.8;
+        p.pose = 'idle';
+        p.act = { kind: 'sit', dur: 1, seat: s };
+        p.dest = clearOf(p, s);
+        p.mode = 'path';
+        p.path = [p.dest];
+        p.pi = p.stuckT = 0;
+        return { p, s, x: p.x, z: p.z, y: p.anim.yOff, sat: false, up: false, fast: 0, drop: 0 };
+      });
+      const t0 = performance.now();
+      while (performance.now() - t0 < 14000 && watch.some((w) => !w.up)) {
+        await new Promise(requestAnimationFrame);
+        for (const w of watch) {
+          const { p, s } = w;
+          if (w.up) continue;
+          w.fast = Math.max(w.fast, Math.hypot(p.x - w.x, p.z - w.z) / clock.dt);
+          w.drop = Math.max(w.drop, Math.abs(p.anim.yOff - w.y) / clock.dt);
+          [w.x, w.z, w.y] = [p.x, p.z, p.anim.yOff];
+          if (p.pose === 'sit' && !p.act.move && Math.hypot(p.x - s.x, p.z - s.z) < 0.02) w.sat = true;
+          if (w.sat && p.mode === 'path') w.up = true;
+        }
+      }
+      return {
+        sat: watch.filter((w) => w.sat).length,
+        up: watch.filter((w) => w.up).length,
+        fastest: +Math.max(...watch.map((w) => w.fast)).toFixed(2),
+        drop: +Math.max(...watch.map((w) => w.drop)).toFixed(2),
+      };
+    });
+    h.log('six people sit down and get up, speeds in m/s', JSON.stringify(sat));
+    if (rates.some((r) => Math.abs(r - 2) > 0.15)) throw new Error('chances depend on the frame rate');
+    if (sat.sat < 6 || sat.up < 6) throw new Error('somebody did not sit down or get up');
+    if (sat.fastest > 3 || sat.drop > 2) throw new Error('somebody jumped on or off a bench');
+  },
+  async quality(h) {
+    await h.open();
+    await h.begin('#bFull');
+    const crowd = await h.page.evaluate(async () => {
+      const { PRIG } = await import('/src/characters/townsfolk.js');
+      const { camera, CAM, PEOPLE } = __starlight;
+      let missing = 0,
+        near = 0,
+        far = 0,
+        skipped = 0;
+      // look all the way round; everyone on the screen has to be in one of the two lists
+      for (let k = 0; k < 24; k++) {
+        CAM.yaw += Math.PI / 12;
+        CAM.manualT = 5;
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        const drawn = new Set([...PRIG.near, ...PRIG.far]);
+        near = Math.max(near, PRIG.near.length);
+        far = Math.max(far, PRIG.far.length);
+        skipped = Math.max(skipped, PEOPLE.length - drawn.size);
+        for (const p of PEOPLE) {
+          const v = camera.position
+            .clone()
+            .set(p.x, p.y + 1, p.z)
+            .project(camera);
+          if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && Math.abs(v.z) < 1 && !drawn.has(p.i)) missing++;
+        }
+      }
+      return { missing, near, far, skipped };
+    });
+    h.log('crowd', JSON.stringify(crowd));
+    if (crowd.missing || !crowd.near || !crowd.far || !crowd.skipped) throw new Error('crowd culling is wrong');
+
+    // ten minutes on pretend computers, one check every 2.5 seconds
+    const ratio = await h.page.evaluate(async () => {
+      const { nextRatio } = await import('/src/game/worldUpdates.js');
+      const play = (fpsAt, start) => {
+        const P = { good: 0, before: 0, ceiling: Infinity, retryAt: 0, wait: 30000 };
+        let r = start,
+          changes = 0;
+        for (let now = 0; now < 600000; now += 2500) {
+          const n = nextRatio(P, fpsAt(r), r, 1.75, now);
+          if (n !== r) changes++;
+          r = n;
+        }
+        return { r: +r.toFixed(2), changes };
+      };
+      return {
+        fast: play(() => 60, 1),
+        slow: play(() => 25, 1.75),
+        border: play((r) => (r > 1.12 ? 38 : 60), 1), // the case that used to flap for ever
+        dip: play((r) => (r > 1.12 ? 48 : 60), 1),
+      };
+    });
+    h.log('resolution', JSON.stringify(ratio));
+    if (ratio.fast.r < 1.7 || ratio.slow.r !== 0.72) throw new Error('resolution does not adapt');
+    for (const k of ['border', 'dip'])
+      if (ratio[k].r > 1.12 || ratio[k].r < 0.9 || ratio[k].changes > 14) throw new Error(`resolution flaps (${k})`);
   },
 };
 

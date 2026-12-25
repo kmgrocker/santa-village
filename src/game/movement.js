@@ -1,6 +1,6 @@
 // Santa movement, footprints
 import * as THREE from 'three';
-import { C, clock, damp, dampAngle, rnd, rng } from '../core/helpers.js';
+import { C, clock, damp, dampAngle, rnd, rng, times } from '../core/helpers.js';
 import { scene } from '../core/renderer.js';
 import { RINK, T, TREE, trs } from '../world/layout.js';
 import { FXU } from '../world/weather.js';
@@ -149,5 +149,5 @@ export function santaStep() {
       if (INPUT.run && rng() < 0.5)
         fx(S.x, 0.1, S.z, rnd(-0.6, 0.6), rnd(0.6, 1.4), rnd(-0.6, 0.6), C('#e8f0ff'), 0.1, 0.5, 4, 2);
     }
-  } else if (onIce && !S.air && sp > 1 && rng() < 0.1) AUDIO.step('ice');
+  } else if (onIce && !S.air && sp > 1 && times(6)) AUDIO.step('ice');
 }

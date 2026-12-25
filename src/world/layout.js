@@ -12,6 +12,7 @@ export function setTextures(v) {
 }
 export const M = {}; // materials
 export const OBS = []; // obstacles {t:0 box | t:1 circle}
+export const SOLIDS = []; // true shapes for snowballs: a box {x0 z0 x1 z1}, or a round post {x z r, r1 at the top}
 export const GLOWS = []; // warm ground light pools
 export const HALOS = []; // soft halos around lamps
 export const STRINGS = []; // catenary light strings
@@ -151,7 +152,14 @@ export function addBoxObs(x0, z0, x1, z1, h = 3, o = {}) {
 export function addCircObs(x, z, r, o = {}) {
   OBS.push({ t: 1, x, z, r, h: 2, ...o });
 }
-export function obsLocal(W, lx0, lz0, lx1, lz1, h, o = {}) {
+export function solidBox(x0, z0, x1, z1, y0, y1) {
+  SOLIDS.push({ x0, z0, x1, z1, y0, y1 });
+}
+export function solidPost(x, z, r, y0, y1, r1 = r) {
+  SOLIDS.push({ x, z, r, r1, y0, y1 });
+}
+// the box around a rectangle that is turned by W
+function around(W, lx0, lz0, lx1, lz1) {
   let x0 = Infinity,
     z0 = Infinity,
     x1 = -Infinity,
@@ -168,6 +176,12 @@ export function obsLocal(W, lx0, lz0, lx1, lz1, h, o = {}) {
     z0 = Math.min(z0, _v.z);
     z1 = Math.max(z1, _v.z);
   }
-  addBoxObs(x0, z0, x1, z1, h, o);
+  return [x0, z0, x1, z1];
+}
+export function obsLocal(W, lx0, lz0, lx1, lz1, h, o = {}) {
+  addBoxObs(...around(W, lx0, lz0, lx1, lz1), h, o);
+}
+export function solidLocal(W, lx0, lz0, lx1, lz1, y0, y1) {
+  solidBox(...around(W, lx0, lz0, lx1, lz1), y0, y1);
 }
 export const local2world = (W, x, y, z) => _v.set(x, y, z).applyMatrix4(W).clone();

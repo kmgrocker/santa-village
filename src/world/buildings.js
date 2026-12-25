@@ -19,6 +19,8 @@ import {
   obsLocal,
   planarUV,
   signUV,
+  solidBox,
+  solidLocal,
   sph,
   trs,
   uvRect,
@@ -251,6 +253,7 @@ export function house(o) {
     }
   for (const [m, g] of P) batchAdd(m, g, W);
   obsLocal(W, -o.w / 2, -o.d, o.w / 2, 0, o.h + roof.R, { cam: true, bld: true });
+  solidLocal(W, -o.w / 2, -o.d, o.w / 2, 0, 0, o.h);
   return { W, roof };
 }
 
@@ -358,6 +361,7 @@ export function clockTower() {
   addIciclesAlong([x - w / 2 - 0.25, 26.7, zf + 0.25], [x + w / 2 + 0.25, 26.7, zf + 0.25], new THREE.Matrix4());
   addBoxObs(x - w / 2, zc - d / 2, x + w / 2, zf + 0.3, H + 16, { cam: true, bld: true });
   addBoxObs(x - 3.5, zf, x + 3.5, zf + 0.9, 0.6, { stairs: true });
+  solidBox(x - w / 2, zc - d / 2, x + w / 2, zf, 0, H);
 }
 
 export function chapel() {
@@ -411,5 +415,6 @@ export function chapel() {
   for (const [m, g] of P) batchAdd(m, g);
   addBoxObs(cx - tw / 2, tz - tw, cx + tw / 2, tz + 0.2, TH + 10, { cam: true, bld: true });
   addBoxObs(cx - 2.2, tz, cx + 2.2, tz + 1.2, 0.3, { stairs: true });
+  solidBox(cx - tw / 2, tz - tw, cx + tw / 2, tz, 0, TH);
   PINES.push({ x: cx - 4.2, z: zf + 1.6, s: 3.2, lit: true }, { x: cx + 4.2, z: zf + 1.6, s: 3.4, lit: true });
 }

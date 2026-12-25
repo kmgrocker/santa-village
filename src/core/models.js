@@ -6,13 +6,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const OFF = new URLSearchParams(location.search).get('art') === 'code';
 const loader = new GLTFLoader();
 const loaded = {};
+const HASHES = __MODEL_HASHES__; // from vite.config.js
 
 export async function loadModels(names) {
   if (OFF) return;
   await Promise.all(
     names.map(async (name) => {
       try {
-        loaded[name] = await loader.loadAsync(`assets/models/${name}.glb`);
+        loaded[name] = await loader.loadAsync(`assets/models/${name}.glb?${HASHES[name] ?? ''}`);
       } catch (e) {
         console.warn(`Model ${name} did not load, using the code-made one`, e);
       }
